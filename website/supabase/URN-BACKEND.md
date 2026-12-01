@@ -75,12 +75,20 @@ Status values: `new`, `awaiting_information`, `ready_to_register`, `submitted_to
 
 `pg_cron` runs alert dispatch every minute, rate cleanup hourly, retention nightly, and a Monday 08:00 Europe/London stale digest. Secrets for Turnstile, IP hashing and the worker are in Supabase Vault, reached through a service-role-only RPC; no secret value is committed. The retention job removes contact/address/triage/sex/name/DOB from the temporary application and deletes notes 90 days after completion or withdrawal. It retains the separate athlete record and six-year consent/audit evidence. Athletes past `retain_until` are flagged for admin review.
 
-## Frontend and release work
+## Frontend (built 1 Dec 2026)
 
-1. Build `/competitions/urn-registration/` with the five-step form, postcode lookup and manual fallback, inline errors, review/consent, Turnstile, and reference-only confirmation. Use the shared validator and public config. Keep entered values in memory only until submit.
-2. Change the `/competitions` CTA and copy, and add the England Athletics registration section to `/privacy`. Link both privacy notices from review and confirmation.
-3. Build `/staff/`, `/staff/urn/`, detail, Athletes, settings, export and audit screens. Sign in with magic link + TOTP; require `aal2` before fetching data. Implement the 25-minute idle warning and 30-minute sign-out. Add noindex, CSP, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer` to staff routes.
-4. Check the provisional EA dropdown names, membership types, roles and costs against Matthew's screenshots; obtain the payment policy, privacy/retention approval and Welfare Officer DPIA sign-off. Test real myAthletics copying and one complete email flow before opening the public CTA.
+- Public form: `src/pages/competitions/urn-registration.astro` (five steps, shared validator, postcodes.io check, Turnstile, reference-only confirmation). `/competitions` now links to it; `/privacy#england-athletics` explains use and retention.
+- Staff area: `/staff/urn/` (`src/pages/staff/urn/index.astro`, `src/lib/urn/staff-app.ts`, `src/lib/urn/staff-client.ts`, `src/layouts/StaffLayout.astro`). Magic link + TOTP, AAL2 before any data, sessionStorage only, 25/30-minute idle warning and sign-out. Views: applications list, EA entry view with copy buttons, athletes, settings, staff access, audit log, admin CSV export (formula-escaped, myAthletics column order).
+- `public/_headers` sets CSP, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `noindex` and `no-store` on `/staff/*`. `/staff` redirects to `/staff/urn/`.
+- `urn_me()` and `urn_lookups()` (migration `20261201090000_urn_staff_lookups.sql`) give processors the dropdown lists without admin settings access.
+- Staff sign-in links use `redirect_to`. If Auth falls back to the Site URL, BaseLayout forwards a link to `/staff/urn/` when a staff link was requested in that browser in the last hour.
+
+## Before go-live
+
+1. Create Auth users for the URN staff (sign-in uses `create_user: false`), and add `https://trackacademy.co.uk/staff/urn/` to Auth redirect URLs.
+2. Check the provisional EA dropdowns, membership types (currently £0), roles and costs against Matthew's screenshots, in Settings.
+3. Get the payment policy, privacy/retention approval and Welfare Officer DPIA sign-off.
+4. On production: one real submission, the staff alert and confirmation emails, one myAthletics copy, then completion.
 
 ## Verification
 

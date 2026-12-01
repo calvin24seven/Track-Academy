@@ -1,0 +1,33 @@
+---
+/**
+ * UrnField.astro — label, optional hint, control slot and error slot for the URN forms.
+ * The error <p> is filled by script; ids follow `${name}-hint` / `${name}-error`.
+ */
+interface Props {
+  name: string;
+  label: string;
+  hint?: string;
+  optional?: boolean;
+  /** Use a <legend>-style group label (for radio groups and DOB inputs) */
+  group?: boolean;
+  class?: string;
+  hidden?: boolean;
+}
+const { name, label, hint, optional = false, group = false, class: className = '', hidden = false } = Astro.props;
+const labelClass = 'block font-body text-sm font-semibold text-[var(--color-grey-900)]';
+---
+{group ? (
+  <fieldset class={`urn-field ${className}`} data-field={name} hidden={hidden} aria-describedby={`${hint ? `${name}-hint ` : ''}${name}-error`}>
+    <legend class={labelClass}>{label}{optional && <span class="font-normal text-[var(--color-grey-500)]"> (optional)</span>}</legend>
+    {hint && <p id={`${name}-hint`} class="mt-1 font-body text-sm leading-[1.5] text-[var(--color-grey-500)]">{hint}</p>}
+    <div class="mt-2"><slot /></div>
+    <p id={`${name}-error`} class="urn-error mt-2 font-body text-sm font-semibold text-[var(--color-error)]" hidden></p>
+  </fieldset>
+) : (
+  <div class={`urn-field ${className}`} data-field={name} hidden={hidden}>
+    <label for={name} class={labelClass}>{label}{optional && <span class="font-normal text-[var(--color-grey-500)]"> (optional)</span>}</label>
+    {hint && <p id={`${name}-hint`} class="mt-1 font-body text-sm leading-[1.5] text-[var(--color-grey-500)]">{hint}</p>}
+    <div class="mt-2"><slot /></div>
+    <p id={`${name}-error`} class="urn-error mt-2 font-body text-sm font-semibold text-[var(--color-error)]" hidden></p>
+  </div>
+)}

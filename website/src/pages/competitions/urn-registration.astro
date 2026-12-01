@@ -1,0 +1,755 @@
+---
+/**
+ * Public England Athletics URN request form.
+ * Five steps on one page. Values live in memory until submit; nothing is stored in the browser.
+ * Submits to the urn-submit Edge Function (Turnstile, rate limit, server validation).
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import UrnField from '../../components/urn/UrnField.astro';
+
+const seo = {
+  title: 'Request an England Athletics URN — Track Academy',
+  description: 'Apply for England Athletics registration through Track Academy. One form for athletes and parents, checked by our staff before we register you.',
+};
+
+const input = 'w-full border-2 border-[var(--color-grey-300)] bg-white px-4 py-3 font-body text-base text-[var(--color-grey-900)] transition-colors focus:border-[var(--color-track-blue)] focus:outline-none aria-[invalid=true]:border-[var(--color-error)]';
+const small = 'border-2 border-[var(--color-grey-300)] bg-white px-3 py-3 text-center font-body text-base text-[var(--color-grey-900)] focus:border-[var(--color-track-blue)] focus:outline-none aria-[invalid=true]:border-[var(--color-error)]';
+const radio = 'flex cursor-pointer items-start gap-3 border-2 border-[var(--color-grey-300)] bg-white px-4 py-3 font-body text-base text-[var(--color-grey-900)] has-[:checked]:border-[var(--color-track-blue)] has-[:checked]:bg-[var(--color-grey-50)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--color-track-orange)]';
+const radioInput = 'mt-1 h-5 w-5 flex-shrink-0 accent-[var(--color-track-blue)]';
+const stepTitle = 'font-heading text-[clamp(1.5rem,4vw,2.25rem)] font-500 leading-[1.08] tracking-[-0.015em] text-[var(--color-track-blue)] focus:outline-none';
+const btnPrimary = 'inline-flex min-h-12 items-center justify-center bg-[var(--color-track-orange)] px-8 py-3 font-body text-sm font-semibold uppercase tracking-wide text-white transition-all hover:bg-[var(--color-accent-dark)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-track-blue)]';
+const btnSecondary = 'inline-flex min-h-12 items-center justify-center border-2 border-[var(--color-track-blue)] px-6 py-3 font-body text-sm font-semibold uppercase tracking-wide text-[var(--color-track-blue)] transition-all hover:bg-[var(--color-track-blue)] hover:text-white active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-track-orange)]';
+const note = 'border-l-4 border-[var(--color-track-orange)] bg-[var(--color-grey-100)] p-4 font-body text-sm leading-[1.6] text-[var(--color-grey-700)]';
+const link = 'font-semibold text-[var(--color-track-blue)] underline decoration-[var(--color-track-orange)] decoration-2 underline-offset-4';
+const steps = ['About you', 'Athlete', 'Address', 'Contact', 'Check and send'];
+---
+
+<BaseLayout {...seo} hideNewsletterPopup hideMobileCta hideCampaignBanner>
+  <section class="bg-[var(--color-track-blue)] pb-10 pt-[clamp(3rem,8vw,5rem)]">
+    <div class="mx-auto max-w-[760px] px-6">
+      <a href="/competitions/" class="font-body text-sm font-semibold text-white/80 underline decoration-[var(--color-track-orange)] decoration-2 underline-offset-4 hover:text-white">Competitions</a>
+      <h1 class="mt-4 font-heading text-[clamp(2rem,6vw,3.25rem)] font-500 leading-[1.03] tracking-[-0.02em] text-white">Request an England Athletics URN</h1>
+      <p class="mt-4 max-w-xl font-body text-base leading-[1.6] text-white/85">Your URN is your England Athletics registration number. You need one to compete for Track Academy. Fill this in once and our staff will check it and register you. It takes about 5 minutes.</p>
+    </div>
+  </section>
+
+  <section class="bg-[var(--color-paper)] py-[clamp(2rem,6vw,4rem)]">
+    <div class="mx-auto max-w-[760px] px-6">
+      <div id="urn-unavailable" hidden class={note} role="alert">
+        <p><strong class="text-[var(--color-grey-900)]">The form isn't available right now.</strong> Please try again in a few minutes, or contact <a class={link} href="mailto:admin@trackacademy.co.uk">admin@trackacademy.co.uk</a> and we'll help.</p>
+      </div>
+
+      <noscript><div class={note}><p>This form needs JavaScript. If you can't turn it on, contact <a class={link} href="mailto:admin@trackacademy.co.uk">admin@trackacademy.co.uk</a>.</p></div></noscript>
+
+      <div id="urn-app" hidden>
+        <ol id="urn-progress" class="mb-8 grid grid-cols-5 gap-2" aria-label="Progress">
+          {steps.map((label, i) => (
+            <li class="urn-progress-item" data-index={i}>
+              <span class="block h-1.5 bg-[var(--color-grey-300)] transition-colors"></span>
+              <span class="mt-2 hidden font-body text-xs font-semibold text-[var(--color-grey-500)] sm:block">{label}</span>
+            </li>
+          ))}
+        </ol>
+        <p id="urn-step-count" class="mb-2 font-body text-sm font-semibold uppercase tracking-[0.06em] text-[var(--color-track-orange)]"></p>
+
+        <div id="urn-error-summary" hidden tabindex="-1" class="mb-6 border-2 border-[var(--color-error)] bg-white p-5 focus:outline-none" role="alert" aria-labelledby="urn-error-summary-title">
+          <h2 id="urn-error-summary-title" class="font-heading text-lg font-500 text-[var(--color-error)]">Please check the following</h2>
+          <ul class="mt-2 list-disc space-y-1 pl-5 font-body text-sm"></ul>
+        </div>
+
+        <form id="urn-form" novalidate autocomplete="on">
+          <!-- Honeypot: hidden from people, filled by bots -->
+          <div aria-hidden="true" class="absolute left-[-9999px] h-px w-px overflow-hidden">
+            <label for="website">Leave this empty</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <!-- STEP 1 -->
+          <section class="urn-step space-y-7" data-step="0" aria-labelledby="step-0-title">
+            <h2 id="step-0-title" tabindex="-1" class={stepTitle}>About you</h2>
+
+            <UrnField name="submitted_by" label="Who is filling in this form?" group>
+              <div class="grid gap-2">
+                <label class={radio}><input class={radioInput} type="radio" name="submitted_by" value="guardian" /> <span>I'm a parent or guardian</span></label>
+                <label class={radio}><input class={radioInput} type="radio" name="submitted_by" value="young_athlete" /> <span>I'm the athlete, aged 16 or 17</span></label>
+                <label class={radio}><input class={radioInput} type="radio" name="submitted_by" value="adult_athlete" /> <span>I'm the athlete, aged 18 or over</span></label>
+              </div>
+            </UrnField>
+
+            <UrnField name="urn_answer" label="Does the athlete already have an England Athletics URN?" hint="You'd have one if they've been registered with any athletics club before, even years ago." group>
+              <div class="grid gap-2 sm:grid-cols-3">
+                <label class={radio}><input class={radioInput} type="radio" name="urn_answer" value="yes" /> <span>Yes</span></label>
+                <label class={radio}><input class={radioInput} type="radio" name="urn_answer" value="no" /> <span>No</span></label>
+                <label class={radio}><input class={radioInput} type="radio" name="urn_answer" value="unsure" /> <span>Not sure</span></label>
+              </div>
+            </UrnField>
+
+            <div id="urn-existing" class="space-y-6 border-l-4 border-[var(--color-track-blue)] pl-5" hidden>
+              <UrnField name="existing_urn" label="URN" hint="Numbers only. Leave blank if you don't know it." optional>
+                <input id="existing_urn" name="existing_urn" class={`${input} max-w-[14rem]`} inputmode="numeric" autocomplete="off" maxlength="12" />
+              </UrnField>
+              <UrnField name="ea_registered_name" label="Athlete's name exactly as registered with England Athletics" hint="England Athletics matches on name and date of birth, so this must be exactly as it was registered.">
+                <input id="ea_registered_name" name="ea_registered_name" class={input} autocomplete="off" maxlength="120" />
+              </UrnField>
+              <UrnField name="ea_registered_dob" label="Date of birth as registered with England Athletics" hint="For example, 27 03 2012" group>
+                <div class="flex gap-3" data-date="ea_registered_dob">
+                  <div><label for="ea_registered_dob-day" class="block font-body text-sm text-[var(--color-grey-700)]">Day</label><input id="ea_registered_dob-day" class={`${small} w-16`} inputmode="numeric" maxlength="2" autocomplete="off" /></div>
+                  <div><label for="ea_registered_dob-month" class="block font-body text-sm text-[var(--color-grey-700)]">Month</label><input id="ea_registered_dob-month" class={`${small} w-16`} inputmode="numeric" maxlength="2" autocomplete="off" /></div>
+                  <div><label for="ea_registered_dob-year" class="block font-body text-sm text-[var(--color-grey-700)]">Year</label><input id="ea_registered_dob-year" class={`${small} w-24`} inputmode="numeric" maxlength="4" autocomplete="off" /></div>
+                </div>
+              </UrnField>
+            </div>
+
+            <UrnField name="other_club" label="Is the athlete currently a member of another athletics club?" group>
+              <div class="grid gap-2">
+                <label class={radio}><input class={radioInput} type="radio" name="other_club" value="no" /> <span>No</span></label>
+                <label class={radio}><input class={radioInput} type="radio" name="other_club" value="first_claim" /> <span>Yes, it's their main (first-claim) club</span></label>
+                <label class={radio}><input class={radioInput} type="radio" name="other_club" value="second_claim" /> <span>Yes, and they want Track Academy as their second-claim club</span></label>
+              </div>
+            </UrnField>
+
+            <UrnField name="club_name" label="Name of the other club" hidden>
+              <input id="club_name" name="club_name" class={input} autocomplete="off" maxlength="120" />
+            </UrnField>
+
+            <div id="urn-coc-note" class={note} hidden>
+              <p class="font-semibold text-[var(--color-grey-900)]">You'll need to start a Change of Club first</p>
+              <p class="mt-2">An athlete can only compete for one main club. To make Track Academy the main club, the athlete (or parent) starts a transfer in their own myAthletics account: <em>myMembership → Club Transfer → Start New Transfer</em>. England Athletics may charge a £10 transfer fee, and the old club has up to 28 days to respond.</p>
+              <p class="mt-2"><a class={link} href="https://englandathleticssupport.freshdesk.com/support/solutions/articles/101000412307-how-do-i-change-my-first-claim-club-" target="_blank" rel="noopener noreferrer">How to change club (England Athletics)</a></p>
+              <p class="mt-2">Please still send this form, so we're ready to confirm the transfer.</p>
+            </div>
+            <div id="urn-second-note" class={note} hidden>
+              <p>Second-claim members stay registered with their main club. We'll use the name and date of birth exactly as England Athletics holds them.</p>
+            </div>
+          </section>
+
+          <!-- STEP 2 -->
+          <section class="urn-step space-y-7" data-step="1" aria-labelledby="step-1-title" hidden>
+            <h2 id="step-1-title" tabindex="-1" class={stepTitle}>About the athlete</h2>
+            <p id="urn-athlete-lead" class="font-body text-base leading-[1.6] text-[var(--color-grey-700)]">These details go to England Athletics exactly as you type them.</p>
+
+            <UrnField name="title" label="Title">
+              <select id="title" name="title" class={`${input} max-w-[12rem]`} autocomplete="honorific-prefix"><option value="">Choose</option></select>
+            </UrnField>
+            <div class="grid gap-7 sm:grid-cols-2">
+              <UrnField name="first_name" label="First name">
+                <input id="first_name" name="first_name" class={input} autocomplete="given-name" maxlength="60" />
+              </UrnField>
+              <UrnField name="last_name" label="Last name">
+                <input id="last_name" name="last_name" class={input} autocomplete="family-name" maxlength="60" />
+              </UrnField>
+            </div>
+            <UrnField name="date_of_birth" label="Date of birth" hint="For example, 27 03 2012" group>
+              <div class="flex gap-3" data-date="date_of_birth">
+                <div><label for="date_of_birth-day" class="block font-body text-sm text-[var(--color-grey-700)]">Day</label><input id="date_of_birth-day" class={`${small} w-16`} inputmode="numeric" maxlength="2" autocomplete="bday-day" /></div>
+                <div><label for="date_of_birth-month" class="block font-body text-sm text-[var(--color-grey-700)]">Month</label><input id="date_of_birth-month" class={`${small} w-16`} inputmode="numeric" maxlength="2" autocomplete="bday-month" /></div>
+                <div><label for="date_of_birth-year" class="block font-body text-sm text-[var(--color-grey-700)]">Year</label><input id="date_of_birth-year" class={`${small} w-24`} inputmode="numeric" maxlength="4" autocomplete="bday-year" /></div>
+              </div>
+              <p id="urn-age" class="mt-3 font-body text-sm font-semibold text-[var(--color-track-blue)]" aria-live="polite"></p>
+            </UrnField>
+            <UrnField name="sex_at_birth" label="Sex at birth" hint="England Athletics needs this to place athletes in the right competition categories. It's kept confidential and is only seen by the staff who register you." group>
+              <div id="sex_at_birth-options" class="grid gap-2 sm:grid-cols-2"></div>
+            </UrnField>
+            <UrnField name="athletic_status" label="Athletic status" hint="Choose 'Not a current athlete' if they haven't competed before.">
+              <select id="athletic_status" name="athletic_status" class={input}><option value="">Choose</option></select>
+            </UrnField>
+          </section>
+
+          <!-- STEP 3 -->
+          <section class="urn-step space-y-7" data-step="2" aria-labelledby="step-2-title" hidden>
+            <h2 id="step-2-title" tabindex="-1" class={stepTitle}>Home address</h2>
+            <p class="font-body text-base leading-[1.6] text-[var(--color-grey-700)]">The athlete's home address, as England Athletics should hold it.</p>
+            <UrnField name="postcode" label="Postcode">
+              <div class="flex flex-wrap gap-3">
+                <input id="postcode" name="postcode" class={`${input} max-w-[10rem] uppercase`} autocomplete="postal-code" maxlength="8" />
+                <button type="button" id="urn-find-postcode" class={btnSecondary}>Check postcode</button>
+              </div>
+              <p id="urn-postcode-status" class="mt-2 font-body text-sm text-[var(--color-grey-700)]" aria-live="polite"></p>
+            </UrnField>
+            <UrnField name="house" label="House number or name">
+              <input id="house" name="house" class={`${input} max-w-[18rem]`} autocomplete="off" maxlength="120" />
+            </UrnField>
+            <UrnField name="address_line1" label="Street">
+              <input id="address_line1" name="address_line1" class={input} autocomplete="address-line1" maxlength="120" />
+            </UrnField>
+            <UrnField name="address_line2" label="Address line 2" optional>
+              <input id="address_line2" name="address_line2" class={input} autocomplete="address-line2" maxlength="120" />
+            </UrnField>
+            <UrnField name="address_line3" label="Address line 3" optional>
+              <input id="address_line3" name="address_line3" class={input} autocomplete="address-line3" maxlength="120" />
+            </UrnField>
+            <UrnField name="town" label="Town or city">
+              <input id="town" name="town" class={`${input} max-w-[20rem]`} autocomplete="address-level2" maxlength="120" />
+            </UrnField>
+          </section>
+
+          <!-- STEP 4 -->
+          <section class="urn-step space-y-7" data-step="3" aria-labelledby="step-3-title" hidden>
+            <h2 id="step-3-title" tabindex="-1" class={stepTitle}>Contact details</h2>
+
+            <div id="urn-adult-contact" class="space-y-7">
+              <p class="font-body text-base leading-[1.6] text-[var(--color-grey-700)]">England Athletics will email this address with your registration and URN.</p>
+              <UrnField name="phone" label="Telephone">
+                <input id="phone" name="phone" type="tel" class={`${input} max-w-[18rem]`} autocomplete="tel" maxlength="20" />
+              </UrnField>
+              <UrnField name="email" label="Email address">
+                <input id="email" name="email" type="email" class={input} autocomplete="email" maxlength="254" spellcheck="false" />
+              </UrnField>
+              <UrnField name="email_confirm" label="Confirm email address">
+                <input id="email_confirm" name="email_confirm" type="email" class={input} autocomplete="email" maxlength="254" spellcheck="false" />
+              </UrnField>
+            </div>
+
+            <div id="urn-guardian-contact" class="space-y-7" hidden>
+              <p class="font-body text-base leading-[1.6] text-[var(--color-grey-700)]">Because the athlete is under 18, we need a parent or guardian's details. England Athletics will email the parent or guardian with the registration and URN.</p>
+              <UrnField name="guardian_name" label="Parent or guardian's full name">
+                <input id="guardian_name" name="guardian_name" class={input} autocomplete="section-guardian name" maxlength="120" />
+              </UrnField>
+              <UrnField name="guardian_relationship" label="Relationship to the athlete">
+                <select id="guardian_relationship" name="guardian_relationship" class={`${input} max-w-[18rem]`}>
+                  <option value="">Choose</option><option>Mother</option><option>Father</option><option>Parent</option><option>Legal guardian</option><option>Carer</option>
+                </select>
+              </UrnField>
+              <UrnField name="guardian_phone" label="Parent or guardian's telephone">
+                <input id="guardian_phone" name="guardian_phone" type="tel" class={`${input} max-w-[18rem]`} autocomplete="section-guardian tel" maxlength="20" />
+              </UrnField>
+              <UrnField name="guardian_email" label="Parent or guardian's email address">
+                <input id="guardian_email" name="guardian_email" type="email" class={input} autocomplete="section-guardian email" maxlength="254" spellcheck="false" />
+              </UrnField>
+              <UrnField name="guardian_email_confirm" label="Confirm parent or guardian's email address">
+                <input id="guardian_email_confirm" name="guardian_email_confirm" type="email" class={input} autocomplete="section-guardian email" maxlength="254" spellcheck="false" />
+              </UrnField>
+
+              <div id="urn-young-contact" class="space-y-7 border-t border-[var(--color-grey-300)] pt-7" hidden>
+                <p class="font-body text-base leading-[1.6] text-[var(--color-grey-700)]">The athlete's own contact details, if they have them.</p>
+                <UrnField name="young_phone" label="Athlete's mobile" optional>
+                  <input id="young_phone" name="young_phone" type="tel" class={`${input} max-w-[18rem]`} autocomplete="tel" maxlength="20" />
+                </UrnField>
+                <UrnField name="young_email" label="Athlete's email address" optional>
+                  <input id="young_email" name="young_email" type="email" class={input} autocomplete="email" maxlength="254" spellcheck="false" />
+                </UrnField>
+              </div>
+            </div>
+          </section>
+
+          <!-- STEP 5 -->
+          <section class="urn-step space-y-7" data-step="4" aria-labelledby="step-4-title" hidden>
+            <h2 id="step-4-title" tabindex="-1" class={stepTitle}>Check your answers</h2>
+            <div id="urn-review" class="space-y-6"></div>
+
+            <div class="space-y-4 border-t border-[var(--color-grey-300)] pt-7">
+              <UrnField name="privacy_ack" label="Privacy" group>
+                <label class="flex cursor-pointer items-start gap-3 font-body text-base leading-[1.6] text-[var(--color-grey-900)]">
+                  <input id="privacy_ack" type="checkbox" class="mt-1 h-5 w-5 flex-shrink-0 accent-[var(--color-track-blue)]" />
+                  <span id="privacy_ack-text"></span>
+                </label>
+                <p class="mt-2 pl-8 font-body text-sm text-[var(--color-grey-500)]">Read the <a class={link} href="/privacy/#england-athletics" target="_blank" rel="noopener">Track Academy privacy notice</a> and the <a class={link} href="https://www.englandathletics.org/privacy-policy/" target="_blank" rel="noopener noreferrer">England Athletics privacy policy</a>.</p>
+              </UrnField>
+              <UrnField name="guardian_consent" label="Parent or guardian consent" group hidden>
+                <label class="flex cursor-pointer items-start gap-3 font-body text-base leading-[1.6] text-[var(--color-grey-900)]">
+                  <input id="guardian_consent" type="checkbox" class="mt-1 h-5 w-5 flex-shrink-0 accent-[var(--color-track-blue)]" />
+                  <span id="guardian_consent-text"></span>
+                </label>
+              </UrnField>
+            </div>
+            <div class={note}>
+              <p id="urn-fee-note">England Athletics charges a registration fee. We'll confirm who pays before anything is charged.</p>
+            </div>
+            <div id="urn-turnstile"></div>
+            <p id="urn-submit-error" hidden class="font-body text-sm font-semibold text-[var(--color-error)]" role="alert"></p>
+          </section>
+
+          <div id="urn-nav" class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--color-grey-300)] pt-6">
+            <button type="button" id="urn-back" class={btnSecondary} hidden>Back</button>
+            <span></span>
+            <button type="submit" id="urn-next" class={btnPrimary}>Continue</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="urn-done" hidden>
+        <div class="border-t-4 border-[var(--color-success)] bg-white p-[clamp(1.5rem,5vw,2.5rem)] shadow-[0_12px_35px_rgba(17,29,136,0.08)]">
+          <h2 id="urn-done-title" tabindex="-1" class={stepTitle}>Request sent</h2>
+          <p class="mt-4 font-body text-base leading-[1.6] text-[var(--color-grey-700)]">Your reference is</p>
+          <p id="urn-done-ref" class="mt-1 font-heading text-[clamp(1.75rem,5vw,2.5rem)] font-600 tracking-[0.04em] text-[var(--color-track-blue)]"></p>
+          <p class="mt-2 font-body text-sm text-[var(--color-grey-500)]">We've emailed this reference to you. Please quote it if you contact us.</p>
+          <h3 class="mt-8 font-heading text-xl font-500 text-[var(--color-track-blue)]">What happens next</h3>
+          <ol class="mt-3 list-decimal space-y-2 pl-5 font-body text-base leading-[1.6] text-[var(--color-grey-700)]">
+            <li>Our staff check your details, usually within a week. If anything needs checking, we'll get in touch.</li>
+            <li>We register the athlete with England Athletics.</li>
+            <li id="urn-done-fee">England Athletics charges a registration fee. We'll confirm who pays.</li>
+            <li>England Athletics emails the URN directly.</li>
+          </ol>
+          <p class="mt-6 font-body text-sm text-[var(--color-grey-700)]">Questions? Email <a class={link} href="mailto:admin@trackacademy.co.uk">admin@trackacademy.co.uk</a>.</p>
+          <p class="mt-6"><a class={link} href="/competitions/">Back to competitions</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { validateUrnPayload } from '../../lib/urn/schema';
+  import { rpc, lookupPostcode } from '../../lib/campaign-client';
+
+  const SUPABASE_URL = (import.meta.env.PUBLIC_SUPABASE_URL as string | undefined) || 'https://ddgchywxajftqdukcjbv.supabase.co';
+  const SUPABASE_KEY = (import.meta.env.PUBLIC_SUPABASE_ANON_KEY as string | undefined) || 'sb_publishable_FPIt9s1iy96nbU6p5JNHUw_S5xo1G9R';
+  const TURNSTILE_SITE_KEY = '0x4AAAAAAGYD4hbrRQ1eei96';
+  const CONSENT_VERSION = '2026-12-01';
+
+  type Config = { options: { kind: string; value: string }[]; fees: { age_category: string; fee_pence: number; valid_from: string; valid_to: string }[]; age_rules: { age_category: string; min_age: number; max_age: number; rule: string }[] };
+  type Values = Record<string, string>;
+
+  const STEP_FIELDS: string[][] = [
+    ['submitted_by', 'urn_answer', 'existing_urn', 'ea_registered_name', 'ea_registered_dob', 'other_club', 'club_name'],
+    ['title', 'first_name', 'last_name', 'date_of_birth', 'sex_at_birth', 'athletic_status'],
+    ['postcode', 'house', 'address_line1', 'address_line2', 'address_line3', 'town'],
+    ['phone', 'email', 'email_confirm', 'guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_email', 'guardian_email_confirm', 'young_phone', 'young_email'],
+    ['privacy_ack', 'guardian_consent'],
+  ];
+  const LABELS: Record<string, string> = {
+    submitted_by: 'Who is filling in this form', urn_answer: 'Existing URN', existing_urn: 'URN', ea_registered_name: 'Name as registered with England Athletics',
+    ea_registered_dob: 'Date of birth as registered with England Athletics', other_club: 'Other club', club_name: 'Other club name', title: 'Title',
+    first_name: 'First name', last_name: 'Last name', date_of_birth: 'Date of birth', sex_at_birth: 'Sex at birth', athletic_status: 'Athletic status',
+    postcode: 'Postcode', house: 'House number or name', address_line1: 'Street', address_line2: 'Address line 2', address_line3: 'Address line 3', town: 'Town or city',
+    phone: 'Telephone', email: 'Email address', email_confirm: 'Confirm email address', guardian_name: "Parent or guardian's name", guardian_relationship: 'Relationship',
+    guardian_phone: "Parent or guardian's telephone", guardian_email: "Parent or guardian's email", guardian_email_confirm: "Confirm parent or guardian's email",
+    young_phone: "Athlete's mobile", young_email: "Athlete's email", privacy_ack: 'Privacy', guardian_consent: 'Parent or guardian consent',
+  };
+  const FRIENDLY: Record<string, string> = {
+    submitted_by: 'Choose who is filling in this form', urn_answer: 'Choose whether the athlete has a URN', other_club: 'Choose whether the athlete is in another club',
+    title: 'Choose a title', sex_at_birth: 'Choose sex at birth', athletic_status: 'Choose an athletic status', house: 'Enter the house number or name',
+    address_line1: 'Enter the street', town: 'Enter the town or city', postcode: 'Enter a real UK postcode, for example NW10 3QX',
+    phone: 'Enter a UK telephone number, for example 07700 900123', email: 'Enter an email address, for example name@example.com',
+    first_name: 'Enter a first name using letters only', last_name: 'Enter a last name using letters only', date_of_birth: 'Enter a real date of birth',
+  };
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const form = $<HTMLFormElement>('#urn-form');
+  const stepsEls = [...document.querySelectorAll<HTMLElement>('.urn-step')];
+  let current = 0;
+  let config: Config;
+  let options: Record<string, string[]> = {};
+  let dirty = false;
+  let submitted = false;
+  let submitting = false;
+  const idemKey = crypto.randomUUID();
+  let turnstileWidget: string | undefined;
+  let turnstileResolve: ((token: string) => void) | null = null;
+
+  // ---------- Values ----------
+  function radioValue(name: string) { return (form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value) ?? ''; }
+  function fieldValue(name: string) { return (form.querySelector<HTMLInputElement | HTMLSelectElement>(`#${name}`)?.value ?? '').trim(); }
+  function dateValue(name: string) {
+    const d = fieldValue(`${name}-day`), m = fieldValue(`${name}-month`), y = fieldValue(`${name}-year`);
+    if (!d && !m && !y) return '';
+    if (!/^\d{1,2}$/.test(d) || !/^\d{1,2}$/.test(m) || !/^\d{4}$/.test(y)) return 'invalid';
+    return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  }
+  function ageFrom(iso: string): number | null {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+    const dob = new Date(`${iso}T00:00:00Z`);
+    if (Number.isNaN(dob.valueOf()) || dob.toISOString().slice(0, 10) !== iso) return null;
+    const now = new Date();
+    return now.getUTCFullYear() - dob.getUTCFullYear() - ((now.getUTCMonth() < dob.getUTCMonth() || (now.getUTCMonth() === dob.getUTCMonth() && now.getUTCDate() < dob.getUTCDate())) ? 1 : 0);
+  }
+  function collect(): Values {
+    const v: Values = {
+      submitted_by: radioValue('submitted_by'), urn_answer: radioValue('urn_answer'), other_club: radioValue('other_club'), sex_at_birth: radioValue('sex_at_birth'),
+      date_of_birth: dateValue('date_of_birth'), ea_registered_dob: '',
+    };
+    for (const f of ['existing_urn', 'ea_registered_name', 'club_name', 'title', 'first_name', 'last_name', 'athletic_status', 'postcode', 'house',
+      'address_line1', 'address_line2', 'address_line3', 'town', 'phone', 'email', 'email_confirm', 'guardian_name', 'guardian_relationship',
+      'guardian_phone', 'guardian_email', 'guardian_email_confirm', 'young_phone', 'young_email']) v[f] = fieldValue(f);
+    v.postcode = v.postcode.toUpperCase();
+    if (v.urn_answer === 'yes') v.ea_registered_dob = dateValue('ea_registered_dob');
+    else { v.existing_urn = ''; v.ea_registered_name = ''; }
+    if (v.other_club === 'no' || !v.other_club) v.club_name = '';
+    const age = ageFrom(v.date_of_birth);
+    if (age !== null && age < 18) {
+      // Under 18: the parent or guardian is the main contact England Athletics uses.
+      v.phone = v.guardian_phone; v.email = v.guardian_email; v.email_confirm = v.guardian_email_confirm;
+      if (age < 16) { v.young_phone = ''; v.young_email = ''; }
+    } else {
+      for (const f of ['guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_email', 'guardian_email_confirm', 'young_phone', 'young_email']) v[f] = '';
+    }
+    return v;
+  }
+  function payloadFrom(v: Values) {
+    const { email_confirm, guardian_email_confirm, ...rest } = v;
+    const p: Record<string, string> = {};
+    for (const [k, val] of Object.entries(rest)) if (val) p[k] = val;
+    return p;
+  }
+
+  // ---------- Validation ----------
+  function validate(step: number): Record<string, string> {
+    const v = collect();
+    const errors: Record<string, string> = {};
+    const res = validateUrnPayload(payloadFrom(v), options);
+    const all = res.ok ? {} : res.errors;
+    const age = ageFrom(v.date_of_birth);
+    const fields = STEP_FIELDS[step];
+    for (const f of fields) if (all[f]) errors[f] = FRIENDLY[f] ?? all[f];
+
+    if (step === 0) {
+      delete errors.submitted_by;
+      if (!v.submitted_by) errors.submitted_by = FRIENDLY.submitted_by;
+      if (!v.other_club || v.other_club === 'no') delete errors.club_name;
+      else if (errors.club_name) errors.club_name = 'Enter the name of the other club';
+      if (errors.ea_registered_name) errors.ea_registered_name = 'Enter the name exactly as England Athletics has it';
+      if (errors.ea_registered_dob && v.urn_answer === 'yes' && !dateValue('ea_registered_dob')) errors.ea_registered_dob = 'Enter the date of birth England Athletics has';
+      if (errors.existing_urn) errors.existing_urn = 'A URN is 6 to 12 digits. Leave it blank if you are not sure.';
+      if (v.urn_answer === 'yes' && dateValue('ea_registered_dob') === 'invalid') errors.ea_registered_dob = 'Enter the date as day, month and year, for example 27 03 2012';
+    }
+    if (step === 1) {
+      if (v.date_of_birth === 'invalid' || (v.date_of_birth && age === null)) errors.date_of_birth = 'Enter a real date, for example 27 03 2012';
+      else if (!v.date_of_birth) errors.date_of_birth = 'Enter the date of birth';
+      else if (age !== null && (age < 4 || age > 100)) errors.date_of_birth = 'Check the year. The athlete must be aged 4 or over.';
+      else if (age !== null && age < 16 && v.submitted_by !== 'guardian') errors.date_of_birth = `The athlete is ${age}. A parent or guardian must fill in this form. Go back to step 1 and choose "I'm a parent or guardian".`;
+      else if (age !== null && age >= 18 && v.submitted_by !== 'adult_athlete' && v.submitted_by !== 'guardian') errors.date_of_birth = `The athlete is ${age}. Go back to step 1 and choose "I'm the athlete, aged 18 or over".`;
+      else if (age !== null && age >= 18 && v.submitted_by === 'guardian') errors.date_of_birth = `The athlete is ${age}, so they need to fill in this form themselves.`;
+      else if (age !== null && (age === 16 || age === 17) && v.submitted_by === 'adult_athlete') errors.date_of_birth = `The athlete is ${age}. Go back to step 1 and choose "I'm the athlete, aged 16 or 17" or "I'm a parent or guardian".`;
+    }
+    if (step === 3) {
+      const minor = age !== null && age < 18;
+      if (minor) {
+        delete errors.phone; delete errors.email; delete errors.email_confirm;
+        for (const f of ['guardian_name', 'guardian_relationship', 'guardian_phone', 'guardian_email']) if (!v[f]) errors[f] = `Enter the ${LABELS[f].charAt(0).toLowerCase()}${LABELS[f].slice(1)}`;
+        if (all.guardian_phone && v.guardian_phone) errors.guardian_phone = FRIENDLY.phone;
+        if (all.guardian_email && v.guardian_email) errors.guardian_email = FRIENDLY.email;
+        if (all.guardian_name && v.guardian_name) errors.guardian_name = 'Enter a name using letters only';
+        if (v.guardian_email && v.guardian_email.toLowerCase() !== v.guardian_email_confirm.toLowerCase()) errors.guardian_email_confirm = 'The email addresses do not match';
+        if (all.young_phone) errors.young_phone = FRIENDLY.phone;
+        if (all.young_email) errors.young_email = FRIENDLY.email;
+      } else {
+        if (!v.phone) errors.phone = 'Enter a telephone number';
+        if (!v.email) errors.email = 'Enter an email address';
+        if (v.email && v.email.toLowerCase() !== v.email_confirm.toLowerCase()) errors.email_confirm = 'The email addresses do not match';
+      }
+    }
+    if (step === 4) {
+      if (!$<HTMLInputElement>('#privacy_ack').checked) errors.privacy_ack = 'Tick to confirm you understand how the details are used';
+      if (age !== null && age < 18 && !$<HTMLInputElement>('#guardian_consent').checked) errors.guardian_consent = 'A parent or guardian must give consent';
+    }
+    return errors;
+  }
+
+  function clearErrors() {
+    form.querySelectorAll<HTMLElement>('.urn-error').forEach((el) => { el.hidden = true; el.textContent = ''; });
+    form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+    form.querySelectorAll<HTMLElement>('[data-err-described]').forEach((el) => { el.removeAttribute('aria-describedby'); delete el.dataset.errDescribed; });
+    $('#urn-error-summary').hidden = true;
+  }
+  function firstControl(field: string): HTMLElement | null {
+    return form.querySelector<HTMLElement>(`#${field}, #${field}-day, input[name="${field}"]`);
+  }
+  function showErrors(errors: Record<string, string>) {
+    clearErrors();
+    const entries = Object.entries(errors);
+    if (!entries.length) return;
+    for (const [field, msg] of entries) {
+      const p = document.getElementById(`${field}-error`);
+      if (p) { p.textContent = msg; p.hidden = false; }
+      const wrapper = form.querySelector<HTMLElement>(`[data-field="${field}"]`);
+      wrapper?.querySelectorAll<HTMLElement>('input:not([type=radio]):not([type=checkbox]), select').forEach((el) => {
+        el.setAttribute('aria-invalid', 'true');
+        if (!el.getAttribute('aria-describedby')) { el.setAttribute('aria-describedby', `${field}-error`); el.dataset.errDescribed = '1'; }
+      });
+    }
+    const summary = $('#urn-error-summary');
+    const ul = summary.querySelector('ul')!;
+    ul.replaceChildren(...entries.map(([field, msg]) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = `#${firstControl(field)?.id ?? field}`;
+      a.textContent = msg;
+      a.className = 'text-[var(--color-error)] underline underline-offset-4';
+      a.addEventListener('click', (e) => { e.preventDefault(); firstControl(field)?.focus(); });
+      li.append(a);
+      return li;
+    }));
+    summary.hidden = false;
+    summary.focus();
+  }
+
+  // ---------- Conditional sections ----------
+  function syncConditional() {
+    const v = collect();
+    $('#urn-existing').hidden = v.urn_answer !== 'yes';
+    (form.querySelector('[data-field="club_name"]') as HTMLElement).hidden = !v.other_club || v.other_club === 'no';
+    $('#urn-coc-note').hidden = v.other_club !== 'first_claim';
+    $('#urn-second-note').hidden = v.other_club !== 'second_claim';
+
+    const age = ageFrom(v.date_of_birth);
+    const ageEl = $('#urn-age');
+    if (age !== null && age >= 4 && age <= 100) {
+      const rule = config.age_rules.find((r) => age >= r.min_age && age <= r.max_age);
+      ageEl.textContent = `Age ${age}${rule ? ` · England Athletics age group ${rule.age_category === 'SENIOR' ? 'Senior' : rule.age_category}` : ''}`;
+    } else ageEl.textContent = '';
+
+    const minor = age !== null && age < 18;
+    $('#urn-adult-contact').hidden = minor;
+    $('#urn-guardian-contact').hidden = !minor;
+    $('#urn-young-contact').hidden = !(age !== null && (age === 16 || age === 17));
+    (form.querySelector('[data-field="guardian_consent"]') as HTMLElement).hidden = !minor;
+
+    // A parent filling in shouldn't get their own name autofilled into the athlete's fields.
+    const parent = v.submitted_by === 'guardian';
+    $('#first_name').setAttribute('autocomplete', parent ? 'off' : 'given-name');
+    $('#last_name').setAttribute('autocomplete', parent ? 'off' : 'family-name');
+    $('#urn-athlete-lead').textContent = parent
+      ? "Enter your child's details, not your own. These go to England Athletics exactly as you type them."
+      : 'These details go to England Athletics exactly as you type them.';
+  }
+
+  // ---------- Consent wording (the exact text shown is what we store) ----------
+  function consentTexts(v: Values) {
+    const who = v.submitted_by === 'guardian' ? 'my child' : (v.submitted_by === 'young_athlete' ? 'me' : 'me');
+    const privacy = `I understand that Track Academy will pass these details to England Athletics to register ${who}, and that they will be used as described in the Track Academy privacy notice and the England Athletics privacy policy.`;
+    const name = v.first_name || 'the athlete';
+    const guardian = `I am the parent or legal guardian of ${name} and I consent to Track Academy registering them with England Athletics.`;
+    return { privacy, guardian };
+  }
+
+  // ---------- Review ----------
+  function money(p: number) { return `£${(p / 100).toFixed(p % 100 ? 2 : 0)}`; }
+  function feeFor(age: number | null) {
+    if (age === null) return null;
+    const rule = config.age_rules.find((r) => age >= r.min_age && age <= r.max_age);
+    const today = new Date().toISOString().slice(0, 10);
+    return config.fees.find((f) => f.age_category === rule?.age_category && today >= f.valid_from && today <= f.valid_to) ?? null;
+  }
+  function fmtDate(iso: string) { const [y, m, d] = iso.split('-'); return `${d}/${m}/${y}`; }
+  function renderReview() {
+    const v = collect();
+    const age = ageFrom(v.date_of_birth);
+    const minor = age !== null && age < 18;
+    const who: Record<string, string> = { guardian: 'Parent or guardian', young_athlete: 'The athlete (16 or 17)', adult_athlete: 'The athlete (18 or over)' };
+    const urn: Record<string, string> = { yes: 'Yes', no: 'No', unsure: 'Not sure' };
+    const club: Record<string, string> = { no: 'No', first_claim: 'Yes, first claim', second_claim: 'Yes, second claim wanted' };
+    const sections: [string, number, [string, string][]][] = [
+      ['About you', 0, [
+        ['Filled in by', who[v.submitted_by] ?? ''], ['Existing URN', urn[v.urn_answer] ?? ''],
+        ...(v.urn_answer === 'yes' ? [['URN', v.existing_urn || 'Not given'], ['Registered name', v.ea_registered_name], ['Registered date of birth', v.ea_registered_dob ? fmtDate(v.ea_registered_dob) : '']] as [string, string][] : []),
+        ['Another club', club[v.other_club] ?? ''], ...(v.club_name ? [['Club', v.club_name]] as [string, string][] : []),
+      ]],
+      ['Athlete', 1, [['Name', `${v.title} ${v.first_name} ${v.last_name}`], ['Date of birth', v.date_of_birth ? fmtDate(v.date_of_birth) : ''], ['Sex at birth', v.sex_at_birth], ['Athletic status', v.athletic_status]]],
+      ['Address', 2, [['Address', [v.house, v.address_line1, v.address_line2, v.address_line3, v.town, v.postcode].filter(Boolean).join(', ')]]],
+      ['Contact', 3, minor ? [
+        ['Parent or guardian', `${v.guardian_name} (${v.guardian_relationship})`], ['Telephone', v.guardian_phone], ['Email', v.guardian_email],
+        ...(v.young_phone ? [["Athlete's mobile", v.young_phone]] as [string, string][] : []), ...(v.young_email ? [["Athlete's email", v.young_email]] as [string, string][] : []),
+      ] : [['Telephone', v.phone], ['Email', v.email]]],
+    ];
+    const wrap = $('#urn-review');
+    wrap.replaceChildren(...sections.map(([title, step, rows]) => {
+      const box = document.createElement('div');
+      box.className = 'bg-white p-5 border border-[var(--color-grey-300)]';
+      const head = document.createElement('div');
+      head.className = 'flex items-center justify-between gap-4 border-b border-[var(--color-grey-300)] pb-3';
+      const h = document.createElement('h3'); h.className = 'font-heading text-lg font-500 text-[var(--color-track-blue)]'; h.textContent = title;
+      const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'font-body text-sm font-semibold text-[var(--color-track-blue)] underline decoration-[var(--color-track-orange)] decoration-2 underline-offset-4';
+      edit.textContent = 'Change'; edit.setAttribute('aria-label', `Change ${title.toLowerCase()}`);
+      edit.addEventListener('click', () => go(step));
+      head.append(h, edit);
+      const dl = document.createElement('dl'); dl.className = 'mt-3 grid gap-x-6 gap-y-2 font-body text-sm sm:grid-cols-[12rem_1fr]';
+      for (const [k, val] of rows) {
+        const dt = document.createElement('dt'); dt.className = 'text-[var(--color-grey-500)]'; dt.textContent = k;
+        const dd = document.createElement('dd'); dd.className = 'break-words text-[var(--color-grey-900)]'; dd.textContent = val;
+        dl.append(dt, dd);
+      }
+      box.append(head, dl);
+      return box;
+    }));
+    const texts = consentTexts(v);
+    $('#privacy_ack-text').textContent = texts.privacy;
+    $('#guardian_consent-text').textContent = texts.guardian;
+    const fee = feeFor(age);
+    const feeText = fee ? `The England Athletics registration fee for this age group is ${money(fee.fee_pence)}. We'll confirm who pays before anything is charged.` : "England Athletics charges a registration fee. We'll confirm who pays before anything is charged.";
+    $('#urn-fee-note').textContent = feeText;
+  }
+
+  // ---------- Navigation ----------
+  function go(step: number, focus = true) {
+    current = step;
+    stepsEls.forEach((el, i) => { el.hidden = i !== step; });
+    document.querySelectorAll<HTMLElement>('.urn-progress-item').forEach((li, i) => {
+      const bar = li.firstElementChild as HTMLElement;
+      bar.style.background = i <= step ? 'var(--color-track-blue)' : '';
+      if (i === step) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+    $('#urn-step-count').textContent = `Step ${step + 1} of ${stepsEls.length}`;
+    $('#urn-back').hidden = step === 0;
+    $('#urn-next').textContent = step === stepsEls.length - 1 ? 'Send request' : 'Continue';
+    clearErrors();
+    if (step === stepsEls.length - 1) { renderReview(); ensureTurnstile(); }
+    if (focus) {
+      $(`#step-${step}-title`).focus();
+      $('#urn-step-count').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  }
+
+  // ---------- Turnstile ----------
+  function ensureTurnstile() {
+    const w = window as unknown as { turnstile?: any };
+    if (turnstileWidget || !w.turnstile) return;
+    turnstileWidget = w.turnstile.render('#urn-turnstile', {
+      sitekey: TURNSTILE_SITE_KEY, execution: 'execute', appearance: 'interaction-only',
+      callback: (token: string) => { turnstileResolve?.(token); turnstileResolve = null; },
+      'error-callback': () => { turnstileResolve?.(''); turnstileResolve = null; },
+      'expired-callback': () => { /* a fresh token is requested on each submit */ },
+    });
+  }
+  function getTurnstileToken(): Promise<string> {
+    const w = window as unknown as { turnstile?: any };
+    if (!w.turnstile) return Promise.resolve('');
+    ensureTurnstile();
+    return new Promise((resolve) => {
+      turnstileResolve = resolve;
+      w.turnstile.reset(turnstileWidget);
+      w.turnstile.execute(turnstileWidget);
+      setTimeout(() => { if (turnstileResolve === resolve) { turnstileResolve = null; resolve(''); } }, 30000);
+    });
+  }
+
+  // ---------- Submit ----------
+  async function submit() {
+    if (submitting) return;
+    const v = collect();
+    const errText = $('#urn-submit-error');
+    errText.hidden = true;
+    submitting = true;
+    const btn = $<HTMLButtonElement>('#urn-next');
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const token = await getTurnstileToken();
+      if (!token) throw new Error('verify');
+      const age = ageFrom(v.date_of_birth);
+      const texts = consentTexts(v);
+      const consents: Record<string, unknown> = { privacy_ack: { accepted: true, wording: texts.privacy, version: CONSENT_VERSION } };
+      if (age !== null && age < 18) consents.guardian_consent = { accepted: true, wording: texts.guardian, version: CONSENT_VERSION };
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/urn-submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+        body: JSON.stringify({ payload: payloadFrom(v), consents, turnstile_token: token, idem_key: idemKey, website: fieldValue('website') }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 422 && body.errors) {
+        const fields = Object.keys(body.errors);
+        const step = STEP_FIELDS.findIndex((s) => fields.some((f) => s.includes(f)));
+        go(step >= 0 ? step : 0);
+        const mapped: Record<string, string> = {};
+        for (const f of fields) mapped[f] = FRIENDLY[f] ?? body.errors[f];
+        showErrors(mapped);
+        return;
+      }
+      if (res.status === 429) throw new Error('Too many requests from this connection. Please wait an hour and try again, or email admin@trackacademy.co.uk.');
+      if (!res.ok || !body.reference) throw new Error(body.error === 'Verification failed' ? 'verify' : 'server');
+      submitted = true;
+      $('#urn-app').hidden = true;
+      $('#urn-done-ref').textContent = body.reference;
+      const fee = typeof body.fee_pence === 'number' ? body.fee_pence : null;
+      $('#urn-done-fee').textContent = fee ? `England Athletics charges ${money(fee)} for this age group. We'll confirm who pays before anything is charged.` : "England Athletics charges a registration fee. We'll confirm who pays before anything is charged.";
+      form.reset();
+      $('#urn-done').hidden = false;
+      $('#urn-done-title').focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (e) {
+      const msg = (e as Error).message;
+      errText.textContent = msg === 'verify'
+        ? "We couldn't confirm you're not a robot. Please try sending again."
+        : msg === 'server' || msg.startsWith('Failed') || msg.includes('NetworkError')
+          ? "Something went wrong sending your request. Your answers are still here. Please try again, or email admin@trackacademy.co.uk."
+          : msg;
+      errText.hidden = false;
+      errText.focus?.();
+    } finally {
+      submitting = false;
+      if (!submitted) { btn.disabled = false; btn.textContent = 'Send request'; }
+    }
+  }
+
+  // ---------- Postcode ----------
+  async function checkPostcode() {
+    const status = $('#urn-postcode-status');
+    const pc = fieldValue('postcode');
+    if (!pc) { status.textContent = 'Enter a postcode first.'; return; }
+    status.textContent = 'Checking…';
+    const info = await lookupPostcode(pc).catch(() => null);
+    if (!info) { status.textContent = "We couldn't find that postcode. Check it, or carry on and type the address yourself."; return; }
+    $<HTMLInputElement>('#postcode').value = info.postcode;
+    const townEl = $<HTMLInputElement>('#town');
+    if (!townEl.value) townEl.value = info.district && /^(Brent|Barnet|Camden|Ealing|Harrow|Hammersmith|Westminster|Kensington|Hillingdon|Hounslow|Haringey|Enfield|Islington|Hackney|Lambeth|Southwark|Lewisham|Greenwich|Wandsworth|Merton|Sutton|Croydon|Bromley|Bexley|Havering|Redbridge|Newham|Tower Hamlets|Waltham Forest|Barking|Richmond|Kingston|City of London)/.test(info.district) ? 'London' : (info.district ?? '');
+    status.textContent = `Postcode found${info.district ? ` (${info.district})` : ''}. Now enter the house number and street.`;
+    $<HTMLInputElement>('#house').focus();
+  }
+
+  // ---------- Boot ----------
+  function fillOptions() {
+    options = {};
+    for (const o of config.options) (options[o.kind] ??= []).push(o.value);
+    for (const kind of ['title', 'athletic_status']) {
+      const sel = $<HTMLSelectElement>(`#${kind}`);
+      for (const value of options[kind] ?? []) sel.add(new Option(value, value));
+    }
+    const sexWrap = $('#sex_at_birth-options');
+    sexWrap.replaceChildren(...(options.sex_at_birth ?? []).map((value) => {
+      const label = document.createElement('label');
+      label.className = form.querySelector('label[class*="has-[:checked]"]')!.className;
+      const r = document.createElement('input');
+      r.type = 'radio'; r.name = 'sex_at_birth'; r.value = value;
+      r.className = form.querySelector('input[name="urn_answer"]')!.className;
+      const span = document.createElement('span'); span.textContent = value;
+      label.append(r, ' ', span);
+      return label;
+    }));
+  }
+
+  function loadTurnstileScript() {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true; s.defer = true;
+    document.head.append(s);
+  }
+
+  async function boot() {
+    try {
+      const cfg = await rpc<Config>('urn_public_config');
+      if (!cfg || !cfg.options?.length) throw new Error('no config');
+      config = cfg;
+    } catch {
+      $('#urn-unavailable').hidden = false;
+      return;
+    }
+    fillOptions();
+    loadTurnstileScript();
+    $('#urn-app').hidden = false;
+    go(0, false);
+    syncConditional();
+
+    form.addEventListener('input', () => { dirty = true; syncConditional(); });
+    form.addEventListener('change', () => { dirty = true; syncConditional(); });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errors = validate(current);
+      if (Object.keys(errors).length) { showErrors(errors); return; }
+      clearErrors();
+      if (current < stepsEls.length - 1) go(current + 1);
+      else submit();
+    });
+    $('#urn-back').addEventListener('click', () => go(Math.max(0, current - 1)));
+    $('#urn-find-postcode').addEventListener('click', checkPostcode);
+    $('#postcode').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') { e.preventDefault(); checkPostcode(); } });
+    // Move between DOB boxes as people type.
+    document.querySelectorAll<HTMLElement>('[data-date]').forEach((group) => {
+      const inputs = [...group.querySelectorAll<HTMLInputElement>('input')];
+      inputs.forEach((el, i) => el.addEventListener('input', () => {
+        el.value = el.value.replace(/\D/g, '');
+        if (i < inputs.length - 1 && el.value.length >= el.maxLength) inputs[i + 1].focus();
+      }));
+    });
+    window.addEventListener('beforeunload', (e) => { if (dirty && !submitted) { e.preventDefault(); e.returnValue = ''; } });
+  }
+
+  boot();
+</script>

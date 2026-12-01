@@ -16,15 +16,15 @@ const seo = {
 };
 
 const urnSteps = [
-  { title: 'Request the competing-membership form', description: 'Complete the Track Academy form and tell us whether you already have an England Athletics URN.' },
-  { title: 'Join Spond and make payment', description: 'Join the competing group for membership, payment and club updates.' },
-  { title: 'We confirm your URN', description: 'Track Academy completes the registration process and confirms your Unique Registration Number.' },
+  { title: 'Request your URN online', description: 'Fill in our secure form once. Tell us if you already have a URN or belong to another club, so we never create a duplicate.' },
+  { title: 'We check and register you', description: 'Our staff check your details and register you with England Athletics. We confirm who pays the England Athletics fee first.' },
+  { title: 'England Athletics emails your URN', description: 'Your Unique Registration Number arrives from England Athletics. Join Spond for club updates and competition selections.' },
 ];
 
 const whoNeedsUrn = [
   { summary: 'Athletes competing for Track Academy', detail: 'You need an active England Athletics registration and URN to compete under Track Academy at licensed events.' },
   { summary: 'Athletes entering open meetings, leagues, relays or championships', detail: 'Your organiser may require a URN when you enter. Ask a coach if you are unsure whether the event is right for you.' },
-  { summary: 'Athletes transferring from another club', detail: 'Tell us about an existing URN first. Transfers and renewals have their own England Athletics process.' },
+  { summary: 'Athletes transferring from another club', detail: 'Use the URN request form and tell us about your existing URN and club. To make Track Academy your main club, you also start a Change of Club in your myAthletics account.' },
   { summary: 'Athletes training only', detail: 'You do not need a URN simply to train with us. It is for competition registration.' },
 ];
 
@@ -47,7 +47,7 @@ const checklist = [
         <h2 class="max-w-xl font-heading text-[clamp(1.8rem,4vw,3rem)] font-500 leading-[1.02] tracking-[-0.02em] text-white">Find the right route for your competition.</h2>
       </div>
       <div class="flex flex-wrap items-end gap-3 lg:justify-end">
-        <Button href={calendarLinks.competingMembership} label="Competing-club form" variant="primary" />
+        <Button href="/competitions/urn-registration/" label="Request your URN" variant="primary" />
         <Button href={calendarLinks.spond} label="Join Spond" variant="inverse" external />
         <Button href={calendarLinks.powerOf10} label="Power of 10 fixtures" variant="inverse" external />
       </div>

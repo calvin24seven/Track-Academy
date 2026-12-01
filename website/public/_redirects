@@ -6,3 +6,6 @@
 # Consultation page merged back into the main campaign page (personal links ?k= carry across).
 /protect-brent-athletics/have-your-say /protect-brent-athletics/ 301
 /protect-brent-athletics/have-your-say/ /protect-brent-athletics/ 301
+# Staff home currently only holds URN registrations (the #sign-in fragment is kept by the browser)
+/staff /staff/urn/ 302
+/staff/ /staff/urn/ 302
