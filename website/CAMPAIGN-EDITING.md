@@ -4,6 +4,8 @@ All campaign wording lives in two plain text files. You don't need to touch any 
 
 | What you want to change | File |
 |---|---|
+| The main campaign page (`/protect-brent-athletics/`): latest update, our response to the decision, the case, what happens next, sources | `src/data/decision.ts` |
+| The decision report / representation PDFs | replace the files in `public/pdfs/` (keep the same file names) |
 | The representation page (`/protect-brent-athletics/our-representation/`): headline, figures, six points, asks | `src/data/representation.ts` |
 | "Decision due this week" line (shown on the page, the homepage and the orange banner) | `src/data/representation.ts` → `decisionLine` |
 | Campaign contact name/email, hashtag, switching the campaign on/off | `src/data/campaign.ts` |

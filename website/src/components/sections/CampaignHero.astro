@@ -8,7 +8,7 @@ import { Image } from 'astro:assets';
 import Photo from '../../assets/campaign/indoor-race-girl.jpg';
 import Button from '../ui/Button.astro';
 import { campaign } from '../../data/campaign';
-import { representation } from '../../data/representation';
+import { decision } from '../../data/decision';
 ---
 
 <section class="relative flex min-h-[88svh] w-full flex-col overflow-hidden lg:min-h-[100svh]">
@@ -34,7 +34,7 @@ import { representation } from '../../data/representation';
             <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--color-track-orange)] opacity-75 motion-reduce:animate-none"></span>
             <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--color-track-orange)]"></span>
           </span>
-          Campaign · {campaign.hashtag}
+          Update · {decision.date}
         </p>
         <h1
           class="animate-mask-reveal font-heading text-[clamp(2.6rem,min(6.5vw,9.5svh),5.5rem)] font-500 leading-[0.98] tracking-[-0.035em] text-white"
@@ -46,20 +46,15 @@ import { representation } from '../../data/representation';
           class="mt-6 max-w-2xl animate-scale-in font-body text-[clamp(1.05rem,1.5vw,1.3rem)] leading-[1.55] text-white/90"
           style="animation-delay: 500ms; animation-fill-mode: both;"
         >
-          We’ve submitted our formal objection to Brent Council, backed by 1,809 signatures and 495 testimonials. {representation.decisionLine} Read what we’ve asked for.
-        </p>
-
-        <p class="mt-6 hidden items-center gap-3 font-body text-white animate-scale-in" style="animation-delay: 600ms; animation-fill-mode: both;" data-hero-count>
-          <strong class="font-heading text-[1.75rem] font-600 leading-none tabular-nums" data-hero-number></strong>
-          <span class="text-white/80">people have signed</span>
+          {decision.headline} No works on the indoor track before January 2027, and December bookings will be honoured. We are incredibly disappointed, and we are reviewing our options.
         </p>
 
         <div
           class="mt-8 flex flex-col gap-4 animate-scale-in sm:flex-row sm:items-center"
           style="animation-delay: 700ms; animation-fill-mode: both;"
         >
-          <Button href={`${representation.slug}/?ref=homepage`} label="Read our representation" variant="primary" size="default" />
-          <a href={`${campaign.slug}/?ref=homepage#sign`} class="font-body text-sm font-semibold text-white underline decoration-[var(--color-track-gold)] decoration-2 underline-offset-8 transition-colors hover:text-[var(--color-track-gold)]">Sign the petition →</a>
+          <Button href={`${campaign.slug}/?ref=homepage#response`} label="Read our response" variant="primary" size="default" />
+          <a href={decision.reportPdf} target="_blank" rel="noopener" class="font-body text-sm font-semibold text-white underline decoration-[var(--color-track-gold)] decoration-2 underline-offset-8 transition-colors hover:text-[var(--color-track-gold)]">The Council’s decision report →</a>
         </div>
       </div>
     </div>
@@ -72,16 +67,3 @@ import { representation } from '../../data/representation';
 </section>
 <div id="about-track-academy" class="scroll-mt-24"></div>
 
-<script>
-  import { rpc } from '../../lib/campaign-client';
-  // Live signature count in the hero (shown once it's a meaningful number).
-  rpc<{ petition: number }>('campaign_public_stats')
-    .then((s) => {
-      if (!s || s.petition < 25) return;
-      document.querySelector('[data-hero-number]')!.textContent = s.petition.toLocaleString('en-GB');
-      const el = document.querySelector<HTMLElement>('[data-hero-count]')!;
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-    })
-    .catch(() => {});
-</script>
