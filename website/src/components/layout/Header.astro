@@ -46,8 +46,8 @@ const showBanner = (Astro.props.showCampaignBanner ?? true) && campaign.siteBann
   {showBanner && (
     <div class="bg-[var(--color-track-orange)] text-white" data-campaign-banner hidden>
       <div class="mx-auto flex max-w-[var(--container-content)] items-center justify-between gap-3 px-6 py-2 lg:px-8">
-        <a href={`${representation.slug}/?ref=banner`} class="flex min-w-0 items-center gap-2 font-body text-[0.8rem] font-semibold sm:text-sm">
-          <span class="truncate"><span class="max-sm:hidden">Indoor track: {representation.decisionLine} </span><span class="underline decoration-2 underline-offset-4">Read our case to Brent Council →</span></span>
+        <a href={`${campaign.slug}/?ref=banner#response`} class="flex min-w-0 items-center gap-2 font-body text-[0.8rem] font-semibold sm:text-sm">
+          <span class="truncate"><span class="max-sm:hidden">Indoor track: {representation.decisionLine} </span><span class="underline decoration-2 underline-offset-4">Read our response →</span></span>
         </a>
         <button type="button" class="flex h-7 w-7 shrink-0 items-center justify-center text-lg leading-none text-white/80 hover:text-white" aria-label="Hide campaign banner" data-campaign-banner-close>×</button>
       </div>

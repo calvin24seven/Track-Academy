@@ -9,8 +9,10 @@
 export const representation = {
   slug: '/protect-brent-athletics/our-representation',
   submittedOn: '20 November 2026',
+  // The full representation as submitted (file lives in public/pdfs).
+  pdf: '/pdfs/Track-Academy-representation-20-Nov-2026.pdf',
   // Shown in the status line at the top of the page and in the site banner.
-  decisionLine: 'Brent Council’s decision is due this week.',
+  decisionLine: 'Brent Council decided on 30 November to go ahead with the gym.',
   headline: 'Keep Brent’s only indoor athletics track.',
   lead:
     'On 20 November Track Academy formally objected to Brent Council’s plan to turn the indoor track at Willesden Sports Centre into more gym space. We are not against investment. We are asking Brent to invest in what is useful: the track.',

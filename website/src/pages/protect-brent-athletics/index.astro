@@ -1,319 +1,242 @@
 ---
 /**
- * /protect-brent-athletics — Protect Brent Athletics campaign hub.
- * Action ladder: sign (easy) -> email the council's consultation inbox (pre-filled from signing) -> share.
- * Consultation phase (Nov 2026): emails go to leisure@brent.gov.uk; wording in src/data/consultation.ts.
- * Then: story / skills / survey. Details typed once are carried into every later form.
- * Copy lives in src/data/campaign.ts. Data goes to Supabase (see supabase/migrations).
+ * /protect-brent-athletics — Protect Brent Athletics campaign hub, after Brent Council's decision (30 Nov 2026).
+ * The petition, email-the-council builder and survey closed with the consultation; see git history for that version.
+ * Wording lives in src/data/decision.ts (decision, response, case) and src/data/campaign.ts (contact, testimonials).
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import SimpleHero from '../../components/sections/SimpleHero.astro';
 import { Image } from 'astro:assets';
 import HeroImage from '../../assets/hero/indoor-track-willesden.webp';
 import GroupPhoto from '../../assets/campaign/indoor-christmas-session.jpg';
 import RaceGirl from '../../assets/campaign/indoor-race-girl.jpg';
 import RaceSprint from '../../assets/campaign/indoor-race-sprint.jpg';
 import ContactPhoto from '../../assets/team/people/trustees/patrik-ewe.jpg';
-import { campaign, context, facts, asks, relationships, skillOptions, testimonials } from '../../data/campaign';
-import { consultation, usedOptions, frequencyOptions, dayOptions, wouldUseOptions, payOptions } from '../../data/consultation';
+import { campaign, testimonials } from '../../data/campaign';
+import { representation } from '../../data/representation';
+import {
+  decision, response, caseIntro, caseFigures, notAgainstInvestment, mixedUseCase, whoItsFor,
+  sixReasons, spaceComparison, safeSpace, whatWeAsked, nextSteps, sources,
+} from '../../data/decision';
 
 const seo = {
-  title: 'Protect Brent Athletics | Save the indoor track',
+  title: 'Keep Brent’s only indoor athletics track | Protect Brent Athletics',
   description:
-    'Brent Council has paused its plan to remove the Willesden indoor track and will decide by 25 November. Sign the petition and email the council by 5pm Friday 20 November. It takes two minutes.',
+    'Brent Council has decided to turn the indoor track at Willesden Sports Centre into a bigger gym. No works before January 2027. Read the decision, our response and the case we put to the Council.',
 };
 
-const input =
-  'w-full border border-[var(--color-grey-300)] bg-white px-4 py-3 font-body text-base text-[var(--color-grey-900)] focus:border-[var(--color-track-blue)] focus:outline-2 focus:outline-offset-0 focus:outline-[var(--color-track-orange)]';
-const labelCls = 'mb-2 block font-body text-sm font-600 text-[var(--color-grey-900)]';
-const labelDark = 'mb-2 block font-body text-sm font-600 text-white';
-const btn =
-  'inline-flex items-center justify-center bg-[var(--color-track-orange)] px-6 py-4 font-body text-sm font-semibold uppercase tracking-wide text-white transition-all duration-150 hover:bg-[var(--color-accent-dark)] active:scale-[0.98] disabled:opacity-50';
-const btnGhost =
-  'inline-flex items-center justify-center border-2 border-[var(--color-track-blue)] px-5 py-3 font-body text-sm font-semibold uppercase tracking-wide text-[var(--color-track-blue)] transition-all duration-150 hover:bg-[var(--color-track-blue)] hover:text-white active:scale-[0.98]';
-const linkBtn = 'font-body text-sm font-600 text-[var(--color-track-blue)] underline decoration-[var(--color-track-orange)] decoration-2 underline-offset-4';
 const eyebrow = 'mb-3 font-body text-sm font-semibold uppercase tracking-[0.05em] text-[var(--color-track-orange)]';
 const h2 = 'font-heading text-[clamp(1.5rem,4vw,2.5rem)] font-500 leading-[1.1] tracking-[-0.01em] text-[var(--color-track-blue)]';
-const relOptions = relationships.map((r) => ({ value: r.value, label: r.label }));
-// Selectable chip: a real radio/checkbox styled through the peer variant (keyboard and screen-reader friendly).
-const chip =
-  'flex min-h-11 cursor-pointer items-center justify-center border border-[var(--color-grey-300)] bg-white px-3 py-2 text-center font-body text-sm font-500 text-[var(--color-grey-900)] transition-colors duration-150 hover:border-[var(--color-track-blue)] peer-checked:border-[var(--color-track-blue)] peer-checked:bg-[var(--color-track-blue)] peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--color-track-orange)] peer-focus-visible:ring-offset-2';
-const qLabel = 'mb-2 block font-body text-sm font-600 text-[var(--color-grey-900)]';
+const body = 'font-body text-lg leading-[1.65] text-[var(--color-grey-700)]';
+const btn =
+  'inline-flex items-center justify-center bg-[var(--color-track-orange)] px-6 py-4 font-body text-sm font-semibold uppercase tracking-wide text-white transition-all duration-150 hover:bg-[var(--color-accent-dark)] active:scale-[0.98]';
+const btnGhostLight =
+  'inline-flex items-center justify-center border-2 border-white px-6 py-[0.9rem] font-body text-sm font-semibold uppercase tracking-wide text-white transition-all duration-150 hover:bg-white hover:text-[var(--color-track-blue)] active:scale-[0.98]';
+const linkBtn = 'font-body text-sm font-600 text-[var(--color-track-blue)] underline decoration-[var(--color-track-orange)] decoration-2 underline-offset-4';
+const needPct = ((spaceComparison.needM2 / spaceComparison.takesM2) * 100).toFixed(2);
+const needLengthM = Math.round(spaceComparison.needM2 / 12);
+const docs = [
+  { href: decision.reportPdf, title: 'The Council’s decision report', label: decision.reportLabel },
+  { href: representation.pdf, title: 'Our full representation to the Council', label: `Submitted ${representation.submittedOn}, with every figure sourced.` },
+];
 ---
 
 <BaseLayout {...seo} hideNewsletterPopup hideMobileCta hideCampaignBanner>
-  <SimpleHero image={HeroImage} title="Brent is listening. Tell them why the track matters." lead="Brent Council has paused its plan to remove the indoor track and will decide by 25 November. Sign, then email the council by 5pm Friday 20 November. It takes two minutes." />
-
-  <!-- Progress bar: steps tick off as they're done -->
-  <section class="sticky top-20 z-30 border-b lg:top-[88px] border-[var(--color-grey-300)] bg-white/95 backdrop-blur">
-    <div class="mx-auto flex max-w-[var(--container-content)] flex-wrap items-center justify-between gap-3 px-6 py-3 lg:px-8">
-      <nav class="flex gap-2 font-body text-sm font-600" aria-label="Campaign steps">
-        <a href="#sign" class="bg-[var(--color-track-blue)] px-3 py-2 text-white" data-step-link="sign">1 · Sign</a>
-        <a href="#email" class="bg-[var(--color-grey-100)] px-3 py-2 text-[var(--color-track-blue)]" data-step-link="email">2 · Email Brent</a>
-        <a href="#share" class="bg-[var(--color-grey-100)] px-3 py-2 text-[var(--color-track-blue)]" data-step-link="share">3 · Share</a>
-      </nav>
-      <a href="#sign" class="flex items-center gap-3 font-body text-sm text-[var(--color-grey-700)] max-sm:hidden" data-live-counter hidden>
-        <span class="hidden h-1.5 w-28 overflow-hidden bg-[var(--color-grey-100)] sm:block" aria-hidden="true"><span class="block h-full bg-[var(--color-track-orange)] transition-[width] duration-1000" style="width:0%" data-bar></span></span>
-        <span><strong class="font-heading text-lg text-[var(--color-track-blue)] tabular-nums" data-count>0</strong> signatures</span>
-      </a>
+  <!-- Hero + latest update -->
+  <section class="relative overflow-hidden bg-[var(--color-track-navy)] text-white">
+    <div class="absolute inset-0">
+      <Image src={HeroImage} alt="" class="h-full w-full object-cover opacity-30" loading="eager" fetchpriority="high" widths={[640, 1024, 1920]} sizes="100vw" />
+      <div class="absolute inset-0 bg-gradient-to-t from-[var(--color-track-navy)] via-[rgba(10,28,95,0.75)] to-[rgba(10,28,95,0.5)]"></div>
     </div>
-  </section>
+    <div class="relative mx-auto max-w-[var(--container-content)] px-6 pb-[clamp(3rem,7vw,5rem)] pt-36 lg:px-8 lg:pt-44">
+      <p class="mb-5 font-body text-xs font-semibold uppercase tracking-[0.13em] text-white/90">Track Academy · Willesden Sports Centre</p>
+      <h1 class="max-w-4xl font-heading text-[clamp(2.4rem,6.5vw,5rem)] font-500 leading-[1] tracking-[-0.03em]">Keep Brent’s only indoor athletics track</h1>
 
-  <!-- STEP 1 · Sign -->
-  <section id="sign" class="scroll-mt-36 tracked-surface bg-[var(--color-track-navy)] py-[clamp(2.5rem,6vw,4.5rem)] text-white">
-    <div class="mx-auto grid max-w-[var(--container-content)] gap-10 px-6 lg:grid-cols-[5fr_6fr] lg:px-8">
-      <div>
-        <p class="mb-3 font-body text-sm font-semibold uppercase tracking-[0.05em] text-[var(--color-track-gold)]">Step 1 of 3 · 30 seconds</p>
-        <h2 class="font-heading text-[clamp(1.6rem,4vw,2.6rem)] font-500 leading-[1.08]">Sign the petition</h2>
-        <p class="mt-4 font-body text-lg leading-[1.6] text-white/85">
-          Keep the indoor track at Willesden Sports Centre open until Brent Council agrees in writing a funded, year-round alternative with Track Academy and Queen’s Park Harriers, including Saturday provision.
-        </p>
-        <p class="mt-4 hidden font-body text-base leading-[1.6] text-white/70 lg:block">{context[1]}</p>
-        <div class="mt-8 bg-white p-5 text-[var(--color-grey-900)] lg:p-6" data-counter hidden>
-          <p class="flex flex-wrap items-baseline gap-x-2">
-            <strong class="font-heading text-[clamp(2.25rem,6vw,3.25rem)] font-600 leading-none tracking-[-0.02em] text-[var(--color-track-blue)] tabular-nums" data-count>0</strong>
-            <span class="font-body text-base text-[var(--color-grey-700)]" data-count-label>people have signed</span>
-          </p>
-          <div class="mt-4 h-2.5 overflow-hidden bg-[var(--color-grey-100)]" role="progressbar" aria-label="Signatures towards the next goal" aria-valuemin="0" data-progressbar>
-            <div class="h-full bg-[var(--color-track-orange)] transition-[width] duration-1000 ease-out" style="width:0%" data-bar></div>
-          </div>
-          <p class="mt-2 flex flex-wrap justify-between gap-x-4 font-body text-sm text-[var(--color-grey-700)]">
-            <span data-goal-text></span>
-            <span class="font-600 text-[var(--color-track-blue)]" data-today></span>
-          </p>
-          <p class="mt-4 flex items-center gap-2 border-t border-[var(--color-grey-100)] pt-3 font-body text-sm text-[var(--color-grey-700)]" data-recent hidden>
-            <span class="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--color-success)] opacity-60 motion-reduce:animate-none"></span>
-              <span class="relative inline-flex h-2 w-2 rounded-full bg-[var(--color-success)]"></span>
-            </span>
-            <span class="transition-opacity duration-300" data-recent-text aria-live="off"></span>
-          </p>
-        </div>
-      </div>
-
-      <div>
-        <form id="petition-form" class="grid gap-4 sm:grid-cols-2" novalidate>
-          <input type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
-          <div class="sm:col-span-2">
-            <label class={labelDark} for="pt-name">Full name</label>
-            <input class={input} id="pt-name" name="full_name" autocomplete="name" required maxlength="120" data-me="name" />
-          </div>
-          <div>
-            <label class={labelDark} for="pt-email">Email</label>
-            <input class={input} id="pt-email" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="200" data-me="email" />
-          </div>
-          <div>
-            <label class={labelDark} for="pt-postcode">Postcode</label>
-            <input class={input} id="pt-postcode" name="postcode" autocomplete="postal-code" autocapitalize="characters" required maxlength="10" data-me="postcode" />
-            <p class="mt-1 min-h-[1.25rem] font-body text-xs text-white/70" data-ward-note aria-live="polite"></p>
-          </div>
-          <div class="sm:col-span-2">
-            <label class={labelDark} for="pt-rel">I am a…</label>
-            <select class={input} id="pt-rel" name="relationship" data-me="relationship">
-              {relOptions.map((r) => <option value={r.value}>{r.label}</option>)}
-            </select>
-          </div>
-          <label class="flex gap-3 font-body text-sm leading-[1.5] text-white/90 sm:col-span-2">
-            <input type="checkbox" name="consent_council" required class="mt-1 h-4 w-4 shrink-0" />
-            <span>My name and postcode can be given to Brent Council with this petition.</span>
-          </label>
-          <label class="flex gap-3 font-body text-sm leading-[1.5] text-white/90 sm:col-span-2">
-            <input type="checkbox" name="consent_updates" class="mt-1 h-4 w-4 shrink-0" />
-            <span>Email me campaign updates. Unsubscribe any time.</span>
-          </label>
-          <div class="sm:col-span-2">
-            <button type="submit" class={`${btn} w-full sm:w-auto`}>Add my name</button>
-            <p class="mt-3 font-body text-xs text-white/60">Your signature goes to Track Academy’s campaign team, and your name and postcode go to Brent Council with the petition.</p>
-            <p class="mt-3 font-body text-sm text-[var(--color-track-gold)]" data-form-msg aria-live="polite"></p>
-          </div>
-        </form>
-
-        <!-- Shown after signing (or on return visits) -->
-        <div class="hidden border-l-4 border-[var(--color-track-orange)] bg-white/10 p-6" data-signed>
-          <p class="font-heading text-2xl font-500">✓ <span data-signed-text>You’ve signed.</span></p>
-          <p class="mt-2 font-body text-white/80">Signatures count. An email from you counts more: the council will read every response before it decides on 25 November.</p>
-          <a href="#email" class={`${btn} mt-5`}>Next: email the council</a>
-          <button type="button" class="mt-4 block font-body text-xs text-white/60 underline" data-not-me>Not you? Clear my details</button>
+      <div class="mt-10 max-w-3xl border-l-4 border-[var(--color-track-orange)] bg-white/10 p-6 backdrop-blur-sm lg:p-8">
+        <p class="inline-block bg-[var(--color-track-orange)] px-3 py-1 font-body text-xs font-semibold uppercase tracking-[0.08em]">Latest update · {decision.date}</p>
+        <p class="mt-4 font-heading text-[clamp(1.5rem,3.5vw,2.2rem)] font-500 leading-[1.15]">{decision.headline}</p>
+        <ul class="mt-5 space-y-2 font-body text-lg leading-[1.5] text-white/90">
+          {decision.keyFacts.map((f) => <li class="flex gap-3"><span class="mt-[0.6rem] h-2 w-2 shrink-0 bg-[var(--color-track-orange)]" aria-hidden="true"></span><span>{f}</span></li>)}
+        </ul>
+        <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <a href={decision.reportPdf} class={btn} target="_blank" rel="noopener">Read the Council’s decision report</a>
+          <a href="#response" class={btnGhostLight}>Our response</a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- STEP 2 · Email councillors (pre-filled from step 1) -->
-  <section id="email" class="scroll-mt-36 bg-white py-[clamp(2.5rem,6vw,4.5rem)]">
+  <!-- Documents -->
+  <section class="bg-[var(--color-paper)] py-[clamp(2.5rem,6vw,4rem)]">
     <div class="mx-auto max-w-[var(--container-narrow)] px-6 lg:px-8">
-      <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-        <div>
-          <p class={eyebrow}>Step 2 of 3 · 2 minutes</p>
-          <h2 class={h2}>Tell Brent how you use the track</h2>
-        </div>
-        <div class="border-l-2 border-[var(--color-track-orange)] pl-4 font-body">
-          <p class="text-[0.8125rem] text-[var(--color-grey-500)]">Closes {consultation.deadlineLabel}</p>
-          <p class="text-base font-600 tabular-nums text-[var(--color-track-blue)]" data-left>Responses open</p>
-        </div>
-      </div>
-      <p class="mt-3 max-w-2xl font-body text-lg leading-[1.6] text-[var(--color-grey-700)]">Brent has invited users to respond before it decides. We’ve written your email: answer a few quick questions so it says how the track is really used, add a line of your own, and press send.</p>
-
-      <form id="email-form" class="mt-8 grid gap-6" novalidate>
-        <!-- Who it's from: summary when we already know them, fields when we don't -->
-        <div class="flex flex-wrap items-center justify-between gap-3 bg-[var(--color-grey-100)] px-5 py-4" data-identity-summary hidden>
-          <p class="font-body text-[var(--color-grey-900)]"><span class="text-[var(--color-grey-500)]">From</span> <strong data-summary-name></strong> · <span data-summary-place></span></p>
-          <button type="button" class={linkBtn} data-identity-edit>Change</button>
-        </div>
-        <div class="grid gap-4 sm:grid-cols-2" data-identity-fields>
-          <div>
-            <label class={labelCls} for="em-name">Your name</label>
-            <input class={input} id="em-name" name="name" autocomplete="name" required maxlength="120" data-me="name" />
-          </div>
-          <div>
-            <label class={labelCls} for="em-email">Your email</label>
-            <input class={input} id="em-email" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="200" data-me="email" />
-          </div>
-          <div>
-            <label class={labelCls} for="em-postcode">Postcode</label>
-            <input class={input} id="em-postcode" name="postcode" autocomplete="postal-code" autocapitalize="characters" required maxlength="10" data-me="postcode" />
-          </div>
-          <div>
-            <label class={labelCls} for="em-rel">I am a…</label>
-            <select class={input} id="em-rel" name="relationship" data-me="relationship">
-              {relOptions.map((r) => <option value={r.value}>{r.label}</option>)}
-            </select>
-          </div>
-        </div>
-
-        <!-- Responding for a club or school: booking intentions are the strongest evidence -->
-        <details class="group border border-[var(--color-grey-300)]" data-org>
-          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 font-body text-sm font-600 text-[var(--color-track-blue)] [&::-webkit-details-marker]:hidden">
-            Responding for a school, club or group?
-            <span class="text-lg leading-none text-[var(--color-track-orange)] transition-transform duration-200 group-open:rotate-45" aria-hidden="true">+</span>
-          </summary>
-          <div class="grid gap-4 border-t border-[var(--color-grey-100)] px-5 py-5 sm:grid-cols-2">
-            <div class="sm:col-span-2 flex gap-2" role="radiogroup" aria-label="Type of organisation">
-              <label class="relative flex-1"><input class="peer sr-only" type="radio" name="orgType" value="school" /><span class={chip}>School</span></label>
-              <label class="relative flex-1"><input class="peer sr-only" type="radio" name="orgType" value="club" /><span class={chip}>Club or group</span></label>
-            </div>
-            <div>
-              <label class={qLabel} for="em-org">Name</label>
-              <input class={input} id="em-org" name="organisation" maxlength="160" autocomplete="organization" />
-            </div>
-            <div>
-              <label class={qLabel} for="em-role">Your role</label>
-              <input class={input} id="em-role" name="role" maxlength="80" placeholder="e.g. Head of PE" autocomplete="organization-title" />
-            </div>
-            <div>
-              <label class={qLabel} for="em-hours">Hours a week you’d book</label>
-              <input class={input} id="em-hours" name="orgHours" type="number" inputmode="decimal" min="0" max="80" step="0.5" placeholder="e.g. 3" />
-            </div>
-            <div>
-              <label class={qLabel} for="em-young">Young people involved</label>
-              <input class={input} id="em-young" name="orgYoungPeople" type="number" inputmode="numeric" min="0" max="5000" placeholder="e.g. 60" />
-            </div>
-          </div>
-        </details>
-
-        <!-- How the track is used: this is the evidence the council has asked for -->
-        <div class="grid gap-6 border-y border-[var(--color-grey-100)] py-6">
-          <div>
-            <p class={qLabel} id="used-q"><span data-q-used>Have you used the indoor track?</span></p>
-            <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="used-q">
-              {usedOptions.map((o) => <label class="relative"><input class="peer sr-only" type="radio" name="used" value={o.value} /><span class={chip}>{o.label}</span></label>)}
-            </div>
-          </div>
-          <div class="hidden" data-frequency>
-            <p class={qLabel} id="freq-q">How often, in winter?</p>
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby="freq-q">
-              {frequencyOptions.map((o) => <label class="relative"><input class="peer sr-only" type="radio" name="frequency" value={o.value} /><span class={chip}>{o.label}</span></label>)}
-            </div>
-          </div>
-          <div>
-            <p class={qLabel} id="days-q">When? <span class="font-400 text-[var(--color-grey-500)]">Pick any</span></p>
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-labelledby="days-q">
-              {dayOptions.map((o) => <label class="relative"><input class="peer sr-only" type="checkbox" name="days" value={o.value} /><span class={chip}>{o.label}</span></label>)}
-            </div>
-          </div>
-          <div class="grid gap-6 sm:grid-cols-[2fr_3fr]" data-individual>
-            <div>
-              <p class={qLabel} id="would-q">If it stays, would you use it?</p>
-              <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="would-q">
-                {wouldUseOptions.map((o) => <label class="relative"><input class="peer sr-only" type="radio" name="wouldUse" value={o.value} /><span class={chip}>{o.label}</span></label>)}
-              </div>
-            </div>
-            <div>
-              <p class={qLabel} id="pay-q">What would you pay per session?</p>
-              <div class="grid grid-cols-3 gap-2 sm:grid-cols-5" role="radiogroup" aria-labelledby="pay-q">
-                {payOptions.map((o) => <label class="relative"><input class="peer sr-only" type="radio" name="pay" value={o.value} /><span class={`${chip} px-1.5`}>{o.value === 'prefer_not' ? 'Skip' : o.label}</span></label>)}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <p class={labelCls}>Going to</p>
-          <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span class="bg-[var(--color-track-blue)] px-3 py-1.5 font-body text-sm text-white">{consultation.to}</span>
-            <span class="font-body text-xs text-[var(--color-grey-500)]">Brent’s leisure team, for {consultation.decisionMaker}, who decides by {consultation.decisionLabel}.</span>
-          </p>
-        </div>
-
-        <div>
-          <label class="block font-heading text-[1.2rem] font-500 leading-[1.25] text-[var(--color-track-blue)]" for="em-personal">Tell Brent how Track Academy has helped your child or family</label>
-          <p class="mt-1 mb-3 font-body text-sm text-[var(--color-grey-700)]">One or two sentences in your own words. This goes into your email. Personal emails get read; copied ones get skimmed.</p>
-          <textarea class={input} id="em-personal" name="personal" rows="3" maxlength="600" placeholder="e.g. My daughter started at 11. Training on the indoor track every winter gave her confidence, friends and a mentor she trusts."></textarea>
-          <label class="mt-3 flex gap-3 font-body text-sm leading-[1.5] text-[var(--color-grey-700)]">
-            <input type="checkbox" id="em-story-ok" class="mt-1 h-4 w-4 shrink-0" />
-            <span>Track Academy can also share this with the council and publish it on its website, without my name. If it’s about my child, I’m their parent or carer.</span>
-          </label>
-        </div>
-
-        <details class="border border-[var(--color-grey-300)] bg-[var(--color-grey-50)]">
-          <summary class="cursor-pointer px-5 py-3 font-body text-sm font-600 text-[var(--color-track-blue)]">Preview the full email · <span class="font-400 text-[var(--color-grey-700)]" data-subject></span></summary>
-          <pre class="max-h-[22rem] overflow-auto whitespace-pre-wrap border-t border-[var(--color-grey-300)] px-5 py-4 font-body text-[0.95rem] leading-[1.6] text-[var(--color-grey-900)]" data-body></pre>
-        </details>
-      </form>
-
-      <p class="mt-6 font-body text-sm text-[var(--color-grey-700)]">This opens your own email with everything filled in. Check it, then press send. It goes from you, straight to Brent’s leisure team. Track Academy keeps a record of your response so we can count it and include it in our own submission.</p>
-      <div class="mt-3 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
-        <a href="#" class={btn} data-send="mailto">Send from my email app</a>
-        <a href="#" class={btnGhost} data-send="gmail" target="_blank" rel="noopener">Gmail</a>
-        <a href="#" class={btnGhost} data-send="outlook" target="_blank" rel="noopener">Outlook</a>
-        <button type="button" class={`${linkBtn} justify-self-start sm:ml-2`} data-send="copy">Copy instead</button>
-      </div>
-      <p class="mt-3 min-h-[1.25rem] font-body text-sm text-[var(--color-grey-700)]" data-copy-note aria-live="polite"></p>
-
-      <div class="mt-6 hidden bg-[var(--color-grey-100)] p-6" data-confirm-sent>
-        <p class="font-heading text-xl font-500 text-[var(--color-track-blue)]">Did it send?</p>
-        <p class="mt-1 font-body text-[var(--color-grey-700)]">Tell us, so Track Academy can show the council how many users responded.</p>
-        <div class="mt-4 flex flex-wrap gap-3">
-          <button type="button" class={btn} data-sent-yes>Yes, I sent it</button>
-          <button type="button" class={btnGhost} data-sent-no>Not yet</button>
-        </div>
-      </div>
-      <div class="mt-6 hidden border-l-4 border-[var(--color-track-orange)] bg-[var(--color-grey-100)] p-6" data-sent-thanks>
-        <p class="font-heading text-xl font-500 text-[var(--color-track-blue)]">✓ Thank you. Your response is with the council.</p>
-        <a href="#share" class={`${btn} mt-4`}>Last step: share</a>
-      </div>
+      <p class={eyebrow}>Read the documents</p>
+      <ul class="grid gap-3 sm:grid-cols-2">
+        {docs.map((d) => (
+          <li>
+            <a href={d.href} target="_blank" rel="noopener" class="group flex h-full flex-col gap-1 border border-[var(--color-grey-300)] border-l-[6px] border-l-[var(--color-track-orange)] bg-white p-5 transition-colors hover:border-[var(--color-track-blue)]">
+              <span class="font-heading text-[1.2rem] font-500 leading-[1.2] text-[var(--color-track-blue)] group-hover:underline">{d.title}</span>
+              <span class="font-body text-sm text-[var(--color-grey-700)]">{d.label}</span>
+              <span class="mt-auto pt-2 font-body text-xs font-semibold uppercase tracking-[0.06em] text-[var(--color-grey-500)]">PDF</span>
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   </section>
 
-  <!-- STEP 3 · Share -->
-  <section id="share" class="scroll-mt-36 bg-[var(--color-paper)] py-[clamp(2.5rem,6vw,4.5rem)]">
+  <!-- Our response -->
+  <section id="response" class="scroll-mt-24 bg-white py-[clamp(3rem,7vw,5rem)]">
     <div class="mx-auto max-w-[var(--container-narrow)] px-6 lg:px-8">
-      <p class={eyebrow}>Step 3 of 3 · 10 seconds</p>
-      <h2 class={h2}>Send this to three people</h2>
-      <p class="mt-3 max-w-2xl font-body text-lg leading-[1.6] text-[var(--color-grey-700)]">One parent WhatsApp group can bring in more voices than a week of posts.</p>
-      <div class="mt-6 grid gap-3 sm:flex sm:flex-wrap">
-        <a href="#" class={btn} data-share="whatsapp" target="_blank" rel="noopener">Share on WhatsApp</a>
-        <button type="button" class={btnGhost} data-share="native" hidden>More ways to share</button>
-        <button type="button" class={btnGhost} data-share="copy">Copy link</button>
+      <p class={eyebrow}>{decision.date}</p>
+      <h2 class={h2}>Our response to the decision</h2>
+      <div class={`mt-6 space-y-4 ${body}`}>
+        {response.paragraphs.map((p) => <p>{p}</p>)}
       </div>
-      <p class="mt-3 font-body text-sm text-[var(--color-grey-500)]" data-share-msg aria-live="polite">
-        Or post on <a href="#" class="underline" data-share="x" target="_blank" rel="noopener">X</a> or
-        <a href="#" class="underline" data-share="facebook" target="_blank" rel="noopener">Facebook</a> with {campaign.hashtag}
-      </p>
+      <ul class="mt-8 space-y-3 border-l-4 border-[var(--color-track-orange)] bg-[var(--color-grey-50)] p-6 font-body text-lg leading-[1.5] text-[var(--color-grey-900)]">
+        {response.points.map((p) => <li class="flex gap-3"><span class="mt-[0.6rem] h-2 w-2 shrink-0 bg-[var(--color-track-blue)]" aria-hidden="true"></span><span>{p}</span></li>)}
+      </ul>
+      <p class={`mt-8 ${body} font-500 text-[var(--color-track-blue)]`}>{response.closing}</p>
     </div>
   </section>
 
-  <!-- What we're fighting for: a real winter session (muted, plays only when on screen) -->
+  <!-- What happens next -->
+  <section class="bg-[var(--color-track-navy)] py-[clamp(2.5rem,6vw,4rem)] text-white">
+    <div class="mx-auto max-w-[var(--container-content)] px-6 lg:px-8">
+      <p class="mb-6 font-body text-sm font-semibold uppercase tracking-[0.05em] text-[var(--color-track-gold)]">What happens next</p>
+      <dl class="grid gap-6 sm:grid-cols-3">
+        {nextSteps.map((s) => (
+          <div class="border-t-[3px] border-[var(--color-track-orange)] pt-3">
+            <dt class="font-heading text-[1.4rem] font-500 leading-[1.15]">{s.when}</dt>
+            <dd class="mt-2 font-body text-white/80">{s.what}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <!-- The case we put -->
+  <section class="bg-white py-[clamp(3rem,7vw,5rem)]">
+    <div class="mx-auto max-w-[var(--container-content)] px-6 lg:px-8">
+      <div class="max-w-3xl">
+        <p class={eyebrow}>Submitted {representation.submittedOn}</p>
+        <h2 class={h2}>The case we put to the Council</h2>
+        <p class="mt-5 font-body text-xl leading-[1.55] text-[var(--color-grey-900)]">{caseIntro[0]}</p>
+        <p class={`mt-4 ${body}`}>{caseIntro[1]}</p>
+      </div>
+      <dl class="mt-10 grid grid-cols-2 border-y border-[var(--color-grey-300)] border-t-[3px] border-t-[var(--color-track-blue)] lg:grid-cols-4">
+        {caseFigures.map((f, i) => (
+          <div class:list={['py-5 pr-4', i % 2 === 1 && 'pl-4 border-l border-[var(--color-grey-300)]', i >= 2 && 'max-lg:border-t max-lg:border-[var(--color-grey-300)]', i === 2 && 'lg:pl-4 lg:border-l lg:border-[var(--color-grey-300)]']}>
+            <dt class="sr-only">{f.label}</dt>
+            <dd class="font-heading text-[clamp(2rem,4vw,2.75rem)] font-600 leading-none tabular-nums text-[var(--color-track-blue)]">{f.number}</dd>
+            <dd class="mt-2 font-body text-sm leading-[1.4] text-[var(--color-grey-700)]">{f.label}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <!-- Not against investment -->
+  <section class="bg-[var(--color-paper)] py-[clamp(3rem,7vw,5rem)]">
+    <div class="mx-auto max-w-[var(--container-narrow)] px-6 lg:px-8">
+      <h2 class={h2}>We are not against investment</h2>
+      <div class={`mt-6 space-y-4 ${body}`}>
+        {notAgainstInvestment.map((p) => <p>{p}</p>)}
+      </div>
+    </div>
+  </section>
+
+  <!-- Mixed use -->
+  <section class="bg-white py-[clamp(3rem,7vw,5rem)]">
+    <div class="mx-auto max-w-[var(--container-content)] px-6 lg:px-8">
+      <div class="max-w-3xl">
+        <h2 class={h2}>The option nobody has tested: mixed use</h2>
+        <p class={`mt-6 ${body}`}>{mixedUseCase.intro}</p>
+      </div>
+      <div class="mt-8 grid gap-4 md:grid-cols-2">
+        <div class="border border-[var(--color-grey-300)] border-t-4 border-t-[var(--color-grey-300)] p-6">
+          <h3 class="font-heading text-[1.25rem] font-500 text-[var(--color-track-blue)]">What Brent offers</h3>
+          <ul class="mt-4 list-disc space-y-2 pl-5 font-body text-[var(--color-grey-700)]">{mixedUseCase.brentOffers.map((x) => <li>{x}</li>)}</ul>
+        </div>
+        <div class="border border-[var(--color-grey-300)] border-t-4 border-t-[var(--color-track-orange)] p-6">
+          <h3 class="font-heading text-[1.25rem] font-500 text-[var(--color-track-blue)]">What we asked Brent to explore</h3>
+          <ul class="mt-4 list-disc space-y-2 pl-5 font-body text-[var(--color-grey-900)]">{mixedUseCase.weAsked.map((x) => <li>{x}</li>)}</ul>
+        </div>
+      </div>
+      <p class={`mt-8 max-w-3xl ${body}`}>{mixedUseCase.closing}</p>
+    </div>
+  </section>
+
+  <!-- Photos -->
+  <section class="bg-[var(--color-track-navy)] py-[clamp(2rem,5vw,3.5rem)] text-white">
+    <div class="mx-auto max-w-[var(--container-content)] px-6 lg:px-8">
+      <div class="grid gap-3 sm:grid-cols-2">
+        <Image src={RaceGirl} alt="A young athlete sprints down the indoor track during a competition, with families watching" widths={[480, 800, 1200]} sizes="(min-width: 640px) 50vw, 100vw" class="aspect-[3/2] h-auto w-full object-cover" />
+        <Image src={RaceSprint} alt="Young athletes racing on the indoor track at Willesden Sports Centre in front of a crowd" widths={[480, 800, 1200]} sizes="(min-width: 640px) 50vw, 100vw" class="aspect-[3/2] h-auto w-full object-cover" />
+      </div>
+      <p class="mt-3 font-body text-sm text-white/70">Indoor competitions at Willesden Sports Centre. Photos: NKT Photography.</p>
+    </div>
+  </section>
+
+  <!-- Who the track is for -->
+  <section class="bg-white py-[clamp(3rem,7vw,5rem)]">
+    <div class="mx-auto grid max-w-[var(--container-content)] gap-10 px-6 lg:grid-cols-[3fr_2fr] lg:px-8">
+      <div>
+        <h2 class={h2}>Who the track is for</h2>
+        <p class={`mt-5 ${body}`}>{whoItsFor.intro}</p>
+        <dl class="mt-8 grid grid-cols-2 gap-4">
+          {whoItsFor.figures.map((f) => (
+            <div class="border border-[var(--color-grey-300)] p-4">
+              <dd class="font-heading text-[clamp(2rem,4vw,2.6rem)] font-600 leading-none tabular-nums text-[var(--color-track-blue)]">{f.pct}%</dd>
+              <dt class="mt-1 font-body text-sm text-[var(--color-grey-700)]">{f.label}</dt>
+              <div class="mt-3 h-1.5 overflow-hidden bg-[var(--color-grey-100)]" aria-hidden="true"><div class="h-full bg-[var(--color-track-orange)]" style={`width:${f.pct}%`}></div></div>
+            </div>
+          ))}
+        </dl>
+        <p class="mt-6 border-l-4 border-[var(--color-track-orange)] bg-[var(--color-grey-50)] p-5 font-body text-base leading-[1.6] text-[var(--color-grey-900)]">{whoItsFor.note}</p>
+      </div>
+      <figure class="self-start">
+        <Image src={GroupPhoto} alt="Track Academy girls and coaches in tinsel at a Christmas session on the indoor track at Willesden Sports Centre" widths={[480, 800, 1200]} sizes="(min-width: 1024px) 40vw, 100vw" class="aspect-[4/5] h-auto w-full object-cover object-[50%_75%]" />
+        <figcaption class="mt-2 font-body text-sm text-[var(--color-grey-500)]">Track Academy young people on the indoor track at Willesden Sports Centre.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Six reasons -->
+  <section class="bg-[var(--color-paper)] py-[clamp(3rem,7vw,5rem)]">
+    <div class="mx-auto max-w-[var(--container-narrow)] px-6 lg:px-8">
+      <h2 class={h2}>Six reasons to keep it</h2>
+      <ol class="mt-8 divide-y divide-[var(--color-grey-300)]">
+        {sixReasons.map((r, i) => (
+          <li class="grid grid-cols-[2.5rem_1fr] gap-4 py-6 first:pt-0">
+            <span class="flex h-10 w-10 items-center justify-center bg-[var(--color-track-orange)] font-heading text-xl font-500 text-white" aria-hidden="true">{i + 1}</span>
+            <div>
+              <h3 class="font-heading text-[1.25rem] font-500 leading-[1.25] text-[var(--color-track-blue)]">{r.title}</h3>
+              <p class="mt-2 font-body text-base leading-[1.65] text-[var(--color-grey-700)]">{r.body}</p>
+              {r.scale && (
+                <figure class="mt-5 border border-[var(--color-grey-300)] bg-white p-4">
+                  <div
+                    class="relative h-14 overflow-hidden bg-[var(--color-track-blue)]"
+                    style="background-image: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(255,255,255,0.3) calc(10% - 1px) 10%);"
+                    role="img"
+                    aria-label={`To scale: the ${spaceComparison.needM2} square metres the gym needs is about ${needLengthM} metres of the ${spaceComparison.tubeLengthM}-metre tube. The scheme takes all ${spaceComparison.takesM2.toLocaleString('en-GB')} square metres.`}
+                  >
+                    <div class="absolute inset-y-0 left-0 bg-[var(--color-track-orange)]" style={`width:${needPct}%`}></div>
+                  </div>
+                  <div class="mt-1 flex justify-between font-body text-xs tabular-nums text-[var(--color-grey-500)]" aria-hidden="true"><span>0 m</span><span>{spaceComparison.tubeLengthM} m</span></div>
+                  <div class="mt-3 flex flex-wrap gap-x-6 gap-y-1 font-body text-sm text-[var(--color-grey-900)]">
+                    <span class="flex items-center gap-2"><span class="h-3 w-3 bg-[var(--color-track-orange)]" aria-hidden="true"></span>{spaceComparison.needM2} m² the gym needs: about {needLengthM} m of the tube</span>
+                    <span class="flex items-center gap-2"><span class="h-3 w-3 bg-[var(--color-track-blue)]" aria-hidden="true"></span>{spaceComparison.takesM2.toLocaleString('en-GB')} m² the scheme takes: all of it</span>
+                  </div>
+                  <figcaption class="mt-3 font-body text-xs leading-[1.5] text-[var(--color-grey-500)]">{spaceComparison.caption}</figcaption>
+                </figure>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- Winter session video -->
   <section class="bg-[var(--color-track-navy)] text-white">
     <figure class="relative mx-auto max-w-[var(--container-content)]">
       <video
@@ -327,68 +250,47 @@ const qLabel = 'mb-2 block font-body text-sm font-600 text-[var(--color-grey-900
         data-campaign-video
       ></video>
       <figcaption class="px-6 py-5 lg:absolute lg:bottom-0 lg:left-0 lg:right-0 lg:bg-gradient-to-t lg:from-[var(--color-track-navy)] lg:to-transparent lg:px-8 lg:pb-8 lg:pt-20">
-        <p class="font-heading text-[clamp(1.4rem,3.5vw,2.4rem)] font-500 leading-[1.1]">This is what we’re fighting for.</p>
+        <p class="font-heading text-[clamp(1.4rem,3.5vw,2.4rem)] font-500 leading-[1.1]">A safe space, and what it saves</p>
         <p class="mt-2 font-body text-white/80">A winter session on the indoor track at Willesden Sports Centre.</p>
       </figcaption>
     </figure>
   </section>
 
-  <!-- Indoor competition photos -->
-  <section class="bg-[var(--color-track-navy)] pb-[clamp(2rem,5vw,3.5rem)] text-white">
-    <div class="mx-auto max-w-[var(--container-content)] px-6 lg:px-8">
-      <div class="grid gap-3 sm:grid-cols-2">
-        <Image src={RaceGirl} alt="A young athlete sprints down the indoor track during a competition, with families watching" widths={[480, 800, 1200]} sizes="(min-width: 640px) 50vw, 100vw" class="aspect-[3/2] h-auto w-full object-cover" />
-        <Image src={RaceSprint} alt="Young athletes racing on the indoor track at Willesden Sports Centre in front of a crowd" widths={[480, 800, 1200]} sizes="(min-width: 640px) 50vw, 100vw" class="aspect-[3/2] h-auto w-full object-cover" />
-      </div>
-      <p class="mt-3 font-body text-sm text-white/70">Indoor competitions at Willesden Sports Centre. Photos: NKT Photography.</p>
-    </div>
-  </section>
-
-  <!-- Why it matters (for people who want the detail) -->
+  <!-- Safe space -->
   <section class="bg-white py-[clamp(3rem,7vw,5rem)]">
-    <div class="mx-auto grid max-w-[var(--container-content)] gap-10 px-6 lg:grid-cols-[3fr_2fr] lg:px-8">
-      <div>
-        <p class={eyebrow}>Why it matters</p>
-        <h2 class={h2}>The council’s own assessment says who loses most.</h2>
-        <div class="mt-6 space-y-4 font-body text-lg leading-[1.65] text-[var(--color-grey-700)]">
-          {context.map((p) => <p>{p}</p>)}
-        </div>
-        <div class="mt-8 border-l-4 border-[var(--color-track-orange)] bg-[var(--color-grey-50)] p-6">
-          <p class="font-body text-sm font-600 uppercase tracking-[0.05em] text-[var(--color-grey-500)]">What we’re asking for</p>
-          <p class="mt-2 font-body text-base leading-[1.6] text-[var(--color-grey-900)]"><strong class="font-600">Keep the indoor track for athletics.</strong> If anything changes, we need a written, funded, year-round alternative with:</p>
-          <ol class="mt-3 list-decimal space-y-1 pl-5 font-body text-base leading-[1.6] text-[var(--color-grey-700)]">
-            {asks.map((a) => <li>{a}</li>)}
-          </ol>
-        </div>
+    <div class="mx-auto max-w-[var(--container-narrow)] px-6 lg:px-8">
+      <div class={`space-y-4 ${body}`}>
+        {safeSpace.map((p) => <p>{p}</p>)}
       </div>
-      <dl class="grid grid-cols-2 content-start gap-4">
-        {facts.map((f) => (
-          <div class="bg-[var(--color-track-blue)] p-5 text-white">
-            <dt class="sr-only">{f.label}</dt>
-            <dd class="font-heading text-[clamp(2rem,4vw,3rem)] font-600 leading-none tabular-nums">{f.number}</dd>
-            <dd class="mt-2 font-body text-sm leading-[1.4] text-white/80">{f.label}</dd>
-          </div>
-        ))}
-        <figure class="col-span-2 mt-2">
-          <Image src={GroupPhoto} alt="Track Academy girls and coaches in tinsel at a Christmas session on the indoor track at Willesden Sports Centre" widths={[480, 800, 1200]} sizes="(min-width: 1024px) 40vw, 100vw" class="aspect-[3/2] h-auto w-full object-cover object-[50%_75%]" />
-          <figcaption class="mt-2 font-body text-sm text-[var(--color-grey-500)]">A Christmas session on the indoor track. Most of the young people who train here are girls.</figcaption>
-        </figure>
-      </dl>
     </div>
   </section>
 
-  <!-- In their words: two named quotes from the campaign plan, then a wall of approved supporter stories (anonymous) -->
-  <section class="bg-[var(--color-paper)] py-[clamp(3rem,7vw,5.5rem)]" data-stories-wall>
+  <!-- What we asked -->
+  <section class="bg-[var(--color-grey-100)] py-[clamp(3rem,7vw,5rem)]">
+    <div class="mx-auto max-w-[var(--container-narrow)] px-6 lg:px-8">
+      <h2 class={h2}>What we asked the Council to do</h2>
+      <ol class="mt-8 grid gap-5">
+        {whatWeAsked.map((a, i) => (
+          <li class="grid grid-cols-[2.5rem_1fr] gap-4">
+            <span class="flex h-10 w-10 items-center justify-center bg-[var(--color-track-blue)] font-heading text-xl font-500 text-white" aria-hidden="true">{i + 1}</span>
+            <p class="font-body text-lg leading-[1.6] text-[var(--color-grey-700)]"><strong class="font-600 text-[var(--color-grey-900)]">{a.title}</strong> {a.body}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="mt-8"><a href={`${representation.slug}/`} class={linkBtn}>Read the headlines of our representation →</a></p>
+    </div>
+  </section>
+
+  <!-- In their words -->
+  <section class="bg-[var(--color-paper)] py-[clamp(3rem,7vw,5.5rem)]">
     <div class="mx-auto max-w-[var(--container-content)] px-6 lg:px-8">
       <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div class="max-w-2xl">
           <p class={eyebrow}>In their words</p>
           <h2 class={h2}>What the track means</h2>
-          <p class="mt-3 font-body text-lg leading-[1.6] text-[var(--color-grey-700)]" data-stories-count hidden></p>
         </div>
-        <a href="/protect-brent-athletics/stories/" class={`${linkBtn} hidden`} data-stories-all>Read all stories →</a>
+        <a href="/protect-brent-athletics/stories/" class={linkBtn}>Read the stories families sent the Council →</a>
       </div>
-
       <div class="mt-10 grid gap-5 md:grid-cols-2">
         {testimonials.map((t) => (
           <figure class="border-l-4 border-[var(--color-track-orange)] bg-white p-7 font-body lg:p-9">
@@ -397,886 +299,47 @@ const qLabel = 'mb-2 block font-body text-sm font-600 text-[var(--color-grey-900
           </figure>
         ))}
       </div>
-
-      <div class="mt-5 columns-1 gap-5 sm:columns-2 lg:columns-3" data-wall></div>
-
-      <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3" data-wall-footer hidden>
-        <a href="/protect-brent-athletics/stories/" class={btnGhost} data-stories-all-btn>Read all stories</a>
-        <a href="#story" class={linkBtn} data-open-story>Add your story</a>
-      </div>
     </div>
   </section>
 
-  <!-- Want to do more? One accordion, one item open at a time. -->
-  <section class="bg-[var(--color-grey-100)] py-[clamp(3rem,7vw,5rem)]">
-    <div class="mx-auto max-w-[var(--container-narrow)] px-6 lg:px-8">
-      <p class={eyebrow}>Optional</p>
-      <h2 class={h2}>Want to do more?</h2>
-      <p class="mt-3 font-body text-lg leading-[1.6] text-[var(--color-grey-700)]">Pick one. Each takes a minute or two.</p>
-      <div class="mt-8 grid gap-3">
-        <details id="survey" name="more" class="group scroll-mt-36 border border-[var(--color-grey-300)] bg-white open:border-[var(--color-track-blue)]" data-survey hidden>
-          <summary class="flex cursor-pointer list-none items-start justify-between gap-4 p-5 lg:p-6 [&::-webkit-details-marker]:hidden">
-            <span>
-              <span class="block font-heading text-[1.25rem] font-500 leading-[1.2] text-[var(--color-track-blue)]">Answer the membership survey</span>
-              <span class="mt-1 block font-body text-sm text-[var(--color-grey-700)]">Anonymous, 1 minute. Helps us test the council’s financial case.</span>
-            </span>
-            <span class="mt-1 font-heading text-2xl leading-none text-[var(--color-track-orange)] transition-transform duration-200 group-open:rotate-45" aria-hidden="true">+</span>
-          </summary>
-          <div class="border-t border-[var(--color-grey-300)] p-5 lg:p-6">
-            <form id="survey-form" class="mt-8 grid gap-6" novalidate>
-                <fieldset>
-                  <legend class={labelCls}>Do you or your family hold a Willesden Sports Centre membership?</legend>
-                  <div class="flex gap-6 font-body">
-                    <label class="flex items-center gap-2"><input type="radio" name="is_member" value="yes" required /> Yes</label>
-                    <label class="flex items-center gap-2"><input type="radio" name="is_member" value="no" /> No</label>
-                  </div>
-                </fieldset>
-
-                <div class="hidden grid gap-6" data-branch="member">
-                  <div class="grid gap-4 sm:grid-cols-3">
-                    <div>
-                      <label class={labelCls} for="sv-type">Membership type</label>
-                      <select class={input} id="sv-type" name="membership_type">
-                        <option value="individual">Individual</option>
-                        <option value="family">Family</option>
-                        <option value="junior">Junior</option>
-                        <option value="concession">Concession</option>
-                        <option value="pay_as_you_go">Pay as you go</option>
-                        <option value="other">Other</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label class={labelCls} for="sv-count">People in your household with a membership</label>
-                      <input class={input} id="sv-count" name="members_in_household" type="number" inputmode="numeric" min="1" max="12" value="1" />
-                    </div>
-                    <div>
-                      <label class={labelCls} for="sv-spend">Roughly what your household pays per month</label>
-                      <select class={input} id="sv-spend" name="monthly_spend_band">
-                        <option value="under_20">Under £20</option>
-                        <option value="20_39">£20–£39</option>
-                        <option value="40_59">£40–£59</option>
-                        <option value="60_99">£60–£99</option>
-                        <option value="100_plus">£100+</option>
-                        <option value="not_sure">Not sure</option>
-                      </select>
-                    </div>
-                  </div>
-                  <fieldset>
-                    <legend class={labelCls}>If the indoor track is removed, would you consider cancelling your membership?</legend>
-                    <div class="flex gap-6 font-body">
-                      <label class="flex items-center gap-2"><input type="radio" name="would_consider_cancelling" value="yes" /> Yes</label>
-                      <label class="flex items-center gap-2"><input type="radio" name="would_consider_cancelling" value="maybe" /> Maybe</label>
-                      <label class="flex items-center gap-2"><input type="radio" name="would_consider_cancelling" value="no" /> No</label>
-                    </div>
-                  </fieldset>
-                </div>
-
-                <div class="hidden" data-branch="non-member">
-                  <fieldset>
-                    <legend class={labelCls}>If the indoor track were kept and the facilities improved, would you consider getting a membership?</legend>
-                    <div class="flex gap-6 font-body">
-                      <label class="flex items-center gap-2"><input type="radio" name="would_consider_joining" value="yes" /> Yes</label>
-                      <label class="flex items-center gap-2"><input type="radio" name="would_consider_joining" value="maybe" /> Maybe</label>
-                      <label class="flex items-center gap-2"><input type="radio" name="would_consider_joining" value="no" /> No</label>
-                    </div>
-                  </fieldset>
-                </div>
-
-                <label class="flex gap-3 font-body text-sm text-[var(--color-grey-700)]">
-                  <input type="checkbox" name="uses_centre_during_sessions" class="mt-1 h-4 w-4 shrink-0" />
-                  <span>I use the centre (gym, pool, café) while my child is at Track Academy.</span>
-                </label>
-                <div class="grid gap-4 sm:grid-cols-[1fr_3fr]">
-                  <div>
-                    <label class={labelCls} for="sv-pc">First half of postcode <span class="font-400 text-[var(--color-grey-500)]">(optional)</span></label>
-                    <input class={input} id="sv-pc" name="postcode_district" maxlength="4" autocapitalize="characters" placeholder="NW10" />
-                  </div>
-                  <div>
-                    <label class={labelCls} for="sv-comment">Anything to add? <span class="font-400 text-[var(--color-grey-500)]">(optional)</span></label>
-                    <input class={input} id="sv-comment" name="comment" maxlength="1500" />
-                  </div>
-                </div>
-                <div>
-                  <p class="mb-3 font-body text-xs text-[var(--color-grey-500)]">Anonymous. Goes to Track Academy’s campaign team, and only the totals are shared.</p>
-                  <button type="submit" class={btn}>Submit</button>
-                  <p class="mt-3 font-body text-sm text-[var(--color-track-blue)]" data-form-msg aria-live="polite"></p>
-                </div>
-              </form>
-          </div>
-        </details>
-        <details id="story" name="more" class="group scroll-mt-36 border border-[var(--color-grey-300)] bg-white open:border-[var(--color-track-blue)]">
-          <summary class="flex cursor-pointer list-none items-start justify-between gap-4 p-5 lg:p-6 [&::-webkit-details-marker]:hidden">
-            <span>
-              <span class="block font-heading text-[1.25rem] font-500 leading-[1.2] text-[var(--color-track-blue)]">Share a longer story</span>
-              <span class="mt-1 block font-body text-sm text-[var(--color-grey-700)]">What Track Academy has meant to you. Used as evidence for the council.</span>
-            </span>
-            <span class="mt-1 font-heading text-2xl leading-none text-[var(--color-track-orange)] transition-transform duration-200 group-open:rotate-45" aria-hidden="true">+</span>
-          </summary>
-          <div class="border-t border-[var(--color-grey-300)] p-5 lg:p-6">
-            <form id="story-form" class="mt-6 grid gap-4" novalidate>
-                <input type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
-                <div>
-                  <label class={labelCls} for="st-story">What has Track Academy meant to you or your family?</label>
-                  <textarea class={input} id="st-story" name="story" rows="5" required minlength="20" maxlength="3000"></textarea>
-                </div>
-                <div class="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label class={labelCls} for="st-name">First name to show</label>
-                    <input class={input} id="st-name" name="display_name" required maxlength="60" data-me="first_name" />
-                  </div>
-                  <div>
-                    <label class={labelCls} for="st-age">The story is about someone aged</label>
-                    <select class={input} id="st-age" name="age_band">
-                      <option value="18_plus">18 or over</option>
-                      <option value="13_17">13–17</option>
-                      <option value="under_13">Under 13</option>
-                    </select>
-                  </div>
-                </div>
-                <input type="hidden" name="relationship" data-me="relationship" value="other" />
-                <input type="hidden" name="contact_email" data-me="email" value="" />
-                <label class="flex gap-3 font-body text-sm text-[var(--color-grey-700)]" data-parent-consent hidden>
-                  <input type="checkbox" name="parent_consent" class="mt-1 h-4 w-4 shrink-0" />
-                  <span>I’m their parent or carer and I consent to this story being shared.</span>
-                </label>
-                <label class="flex gap-3 font-body text-sm text-[var(--color-grey-700)]">
-                  <input type="checkbox" name="consent_publish" class="mt-1 h-4 w-4 shrink-0" />
-                  <span>Track Academy may publish it on its website without my name, and share it with the council.</span>
-                </label>
-                <label class="flex gap-3 font-body text-sm text-[var(--color-grey-700)]">
-                  <input type="checkbox" name="media_ok" class="mt-1 h-4 w-4 shrink-0" />
-                  <span>I’m happy to be asked about speaking to the press.</span>
-                </label>
-                <p class="font-body text-xs text-[var(--color-grey-500)]" data-story-contact></p>
-            <p class="font-body text-xs text-[var(--color-grey-500)]">Goes to Track Academy’s campaign team. With your permission it appears on our website without your name. We remove anything that could identify a child.</p>
-                <button type="submit" class={`${btn} justify-self-start`}>Send my story</button>
-                <p class="font-body text-sm text-[var(--color-track-blue)]" data-form-msg aria-live="polite"></p>
-              </form>
-          </div>
-        </details>
-        <details id="skills" name="more" class="group scroll-mt-36 border border-[var(--color-grey-300)] bg-white open:border-[var(--color-track-blue)]">
-          <summary class="flex cursor-pointer list-none items-start justify-between gap-4 p-5 lg:p-6 [&::-webkit-details-marker]:hidden">
-            <span>
-              <span class="block font-heading text-[1.25rem] font-500 leading-[1.2] text-[var(--color-track-blue)]">Offer your skills or contacts</span>
-              <span class="mt-1 block font-body text-sm text-[var(--color-grey-700)]">Legal, media, campaigning, or you know a councillor.</span>
-            </span>
-            <span class="mt-1 font-heading text-2xl leading-none text-[var(--color-track-orange)] transition-transform duration-200 group-open:rotate-45" aria-hidden="true">+</span>
-          </summary>
-          <div class="border-t border-[var(--color-grey-300)] p-5 lg:p-6">
-            <form id="skills-form" class="mt-6 grid gap-4" novalidate>
-                <input type="text" name="website" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
-                <fieldset>
-                  <legend class={labelCls}>I can help with</legend>
-                  <div class="grid gap-2 sm:grid-cols-2">
-                    {skillOptions.map((s) => (
-                      <label class="flex gap-2 font-body text-sm text-[var(--color-grey-700)]">
-                        <input type="checkbox" name="skills" value={s.value} class="mt-0.5 h-4 w-4" /> {s.label}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                <div>
-                  <label class={labelCls} for="sk-details">Tell us more</label>
-                  <textarea class={input} id="sk-details" name="details" rows="3" maxlength="2000"></textarea>
-                </div>
-                <div class="grid gap-4 sm:grid-cols-2" data-skills-identity>
-                  <div>
-                    <label class={labelCls} for="sk-name">Name</label>
-                    <input class={input} id="sk-name" name="full_name" autocomplete="name" required maxlength="120" data-me="name" />
-                  </div>
-                  <div>
-                    <label class={labelCls} for="sk-email">Email</label>
-                    <input class={input} id="sk-email" name="email" type="email" inputmode="email" autocomplete="email" required maxlength="200" data-me="email" />
-                  </div>
-                </div>
-                <div>
-                  <label class={labelCls} for="sk-phone">Phone <span class="font-400 text-[var(--color-grey-500)]">(optional)</span></label>
-                  <input class={input} id="sk-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" />
-                </div>
-                <p class="font-body text-xs text-[var(--color-grey-500)]">Goes to Track Academy’s campaign team only. Someone will contact you.</p>
-                <button type="submit" class={`${btn} justify-self-start`}>Offer help</button>
-                <p class="font-body text-sm text-[var(--color-track-blue)]" data-form-msg aria-live="polite"></p>
-              </form>
-          </div>
-        </details>
-        <a href={campaign.donateUrl} target="_blank" rel="noopener" class="group flex items-start justify-between gap-4 border border-[var(--color-grey-300)] bg-white p-5 hover:border-[var(--color-track-blue)] lg:p-6" data-donate>
-          <span>
-            <span class="block font-heading text-[1.25rem] font-500 leading-[1.2] text-[var(--color-track-blue)]">Donate to Track Academy</span>
-            <span class="mt-1 block font-body text-sm text-[var(--color-grey-700)]">Helps keep sessions running for young people while we campaign. Opens our donation page.</span>
-          </span>
-          <span class="mt-1 font-heading text-2xl leading-none text-[var(--color-track-orange)]" aria-hidden="true">↗</span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- Campaign contact -->
+  <!-- Support + contact -->
   <section class="bg-white py-[clamp(2.5rem,6vw,4rem)]">
-    <div class="mx-auto flex max-w-[var(--container-narrow)] flex-col gap-6 px-6 sm:flex-row sm:items-center lg:px-8">
-      <Image src={ContactPhoto} alt={campaign.contactName} width={160} height={160} class="h-24 w-24 shrink-0 rounded-full object-cover" />
-      <div class="flex-1">
-        <p class={eyebrow}>Campaign contact</p>
-        <p class="font-heading text-[clamp(1.3rem,3vw,1.8rem)] font-500 leading-[1.15] text-[var(--color-track-blue)]">Questions, press or want to help? Talk to {campaign.contactName}.</p>
-        <a href={`mailto:${campaign.contactEmail}?subject=${encodeURIComponent('Protect Brent Athletics')}`} class="mt-3 inline-block font-body text-lg font-600 text-[var(--color-track-blue)] underline decoration-[var(--color-track-orange)] decoration-2 underline-offset-4">{campaign.contactEmail}</a>
+    <div class="mx-auto grid max-w-[var(--container-content)] gap-10 px-6 lg:grid-cols-2 lg:px-8">
+      <a href={campaign.donateUrl} target="_blank" rel="noopener" class="group flex items-start justify-between gap-4 border border-[var(--color-grey-300)] p-6 hover:border-[var(--color-track-blue)]">
+        <span>
+          <span class="block font-heading text-[1.35rem] font-500 leading-[1.2] text-[var(--color-track-blue)]">Donate to Track Academy</span>
+          <span class="mt-1 block font-body text-sm text-[var(--color-grey-700)]">Helps keep sessions running for nearly 600 young athletes while we work out what comes next. Opens our donation page.</span>
+        </span>
+        <span class="mt-1 font-heading text-2xl leading-none text-[var(--color-track-orange)]" aria-hidden="true">↗</span>
+      </a>
+      <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
+        <Image src={ContactPhoto} alt={campaign.contactName} width={160} height={160} class="h-24 w-24 shrink-0 rounded-full object-cover" />
+        <div class="flex-1">
+          <p class={eyebrow}>Campaign contact</p>
+          <p class="font-heading text-[clamp(1.2rem,2.5vw,1.5rem)] font-500 leading-[1.2] text-[var(--color-track-blue)]">Questions or press? Talk to {campaign.contactName}.</p>
+          <a href={`mailto:${campaign.contactEmail}?subject=${encodeURIComponent('Protect Brent Athletics')}`} class="mt-2 inline-block font-body text-lg font-600 text-[var(--color-track-blue)] underline decoration-[var(--color-track-orange)] decoration-2 underline-offset-4">{campaign.contactEmail}</a>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- Small print -->
+  <!-- Sources + small print -->
   <section class="bg-[var(--color-grey-100)] py-10">
-    <div class="mx-auto max-w-[var(--container-narrow)] space-y-3 px-6 font-body text-sm leading-[1.6] text-[var(--color-grey-500)] lg:px-8">
-      <p>Track Academy is a registered charity (1164222). This campaign is about a facility for young people. It is not party political, and we are asking councillors from every party for support.</p>
-      <p>How we use your information: petition names and postcodes are given to Brent Council. Emails to the council are sent from your own email account. When you respond, Track Academy keeps your name, email, postcode, answers and the email text so it can count responses, follow up and include them in its own submission to the council. Ward lookups use postcodes.io. To save you retyping, this page remembers your details on this device only. Use “Clear my details” to remove them. The membership survey is anonymous. We delete campaign data six months after the campaign ends. See our <a class="underline" href="/privacy">privacy policy</a>.</p>
+    <div class="mx-auto max-w-[var(--container-narrow)] space-y-4 px-6 font-body text-sm leading-[1.6] text-[var(--color-grey-500)] lg:px-8">
+      <div>
+        <p class="font-600 text-[var(--color-grey-700)]">Where the figures come from</p>
+        <ul class="mt-2 list-disc space-y-1 pl-5">{sources.map((s) => <li>{s}</li>)}</ul>
+      </div>
+      <p>Track Academy is a registered charity (1164222) working with young people across Brent. Figures on this page are drawn from our representation to Brent Council, {representation.submittedOn}. This campaign is about a facility for young people. It is not party political.</p>
+      <p>The petition and the consultation responses have closed. Petition names and postcodes were given to Brent Council. Track Academy keeps the details people gave us during the campaign only to follow up on it, and deletes campaign data six months after the campaign ends. See our <a class="underline" href="/privacy">privacy policy</a>.</p>
     </div>
   </section>
 </BaseLayout>
 
 <script>
-  import { campaign } from '../../data/campaign';
-  import { consultation, subjects, buildEmail, type Answers } from '../../data/consultation';
-  import { insert, rpc, getRef, getSessionId, lookupPostcode, supabaseReady, type PostcodeInfo } from '../../lib/campaign-client';
-  import { storyCard, roughCount } from '../../lib/story-wall';
-
-  const ref = getRef();
-  const sid = getSessionId();
-  const $ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => root.querySelector<T>(s)!;
-  const $$ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => [...root.querySelectorAll<T>(s)];
-  const pageUrl = `${location.origin}${campaign.slug}`;
-  const enc = encodeURIComponent;
-
-  // ================= Remembered details ("me") =================
-  // Typed once, carried into every later form, kept on this device so a return visit is pre-filled.
-  // emailed = wrote to councillors (Oct); consulted = responded to the council's consultation (Nov).
-  type Me = { name?: string; email?: string; postcode?: string; relationship?: string; signed?: boolean; emailed?: boolean; consulted?: boolean; signedAt?: string; line?: string; story?: string };
-  const STORE = 'ptt_me';
-  let me: Me = {};
-  try { me = JSON.parse(localStorage.getItem(STORE) || '{}'); } catch {}
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(me)); } catch {} };
-  const firstName = (n?: string) => (n || '').trim().split(/\s+/)[0] || '';
-
-  const valueFor = (key: string) => (key === 'first_name' ? firstName(me.name) : (me as Record<string, string | undefined>)[key] ?? '');
-
-  /** Fill every field bound to `key`, unless the person has typed something different there. */
-  function fill(key: string, except?: Element) {
-    const v = valueFor(key);
-    if (!v) return;
-    const keys = key === 'name' ? ['name', 'first_name'] : [key];
-    for (const k of keys) {
-      for (const el of $$<HTMLInputElement | HTMLSelectElement>(`[data-me="${k}"]`)) {
-        if (el === except) continue;
-        if (el.value && el.dataset.touched === '1') continue; // respect manual edits
-        el.value = k === 'first_name' ? firstName(me.name) : v;
-      }
-    }
-  }
-  function fillAll() { for (const k of ['name', 'email', 'postcode', 'relationship']) fill(k); }
-
-  for (const el of $$<HTMLInputElement | HTMLSelectElement>('[data-me]')) {
-    const key = el.dataset.me!;
-    if (key === 'first_name' || el.type === 'hidden') continue;
-    el.addEventListener('input', () => {
-      el.dataset.touched = '1';
-      (me as Record<string, string>)[key] = el.value.trim();
-      save();
-      fill(key, el);
-      if (key === 'postcode') schedulePostcode(el.value);
-      renderEmail();
-    });
-    el.addEventListener('change', () => el.dispatchEvent(new Event('input')));
-  }
-  $('[data-not-me]').addEventListener('click', () => {
-    try { localStorage.removeItem(STORE); } catch {}
-    location.reload();
-  });
-
-  // ================= Postcode -> ward =================
-  const norm = (w: string) => w.toLowerCase().replace(/&/g, 'and').replace(/[^a-z]/g, '');
-  let pc: PostcodeInfo | null = null;
-  let pcTimer: number | undefined;
-  function schedulePostcode(v: string) {
-    clearTimeout(pcTimer);
-    pcTimer = window.setTimeout(() => resolvePostcode(v), 350);
-  }
-  async function resolvePostcode(v: string) {
-    pc = v.trim().length >= 5 ? await lookupPostcode(v) : null;
-    const note = $('[data-ward-note]');
-    if (!pc) note.textContent = v.trim().length >= 5 ? 'Postcode not found. You can still sign.' : '';
-    else note.textContent = pc.inBrent && pc.ward ? `${pc.ward} ward, Brent` : `Outside Brent (${pc.district ?? 'unknown'}). Still counts.`;
-    renderEmail();
-  }
-
-  // ================= Step state =================
-  // Ticks finished steps and highlights the next one to do.
-  const doneSteps = new Set<string>();
-  function markStep(step: 'sign' | 'email' | 'share', done: boolean) {
-    if (done) doneSteps.add(step); else doneSteps.delete(step);
-    const order = ['sign', 'email', 'share'];
-    const next = order.find((s) => !doneSteps.has(s));
-    for (const s of order) {
-      const a = $(`[data-step-link="${s}"]`);
-      a.textContent = a.textContent!.replace(/^✓ /, '');
-      if (doneSteps.has(s)) a.textContent = `✓ ${a.textContent}`;
-      const active = s === next;
-      a.classList.toggle('bg-[var(--color-track-blue)]', active);
-      a.classList.toggle('text-white', active);
-      a.classList.toggle('bg-[var(--color-grey-100)]', !active);
-      a.classList.toggle('text-[var(--color-track-blue)]', !active);
-    }
-  }
-  function showSigned(text?: string) {
-    $('#petition-form').classList.add('hidden');
-    $('[data-signed]').classList.remove('hidden');
-    if (text) $('[data-signed-text]').textContent = text;
-    markStep('sign', true);
-  }
-
-  // ================= Email builder (consultation: leisure@brent.gov.uk) =================
-  const subject = subjects[Math.floor(Math.random() * subjects.length)];
-  const emailForm = $<HTMLFormElement>('#email-form');
-  const REL_TO_RESPONDENT: Record<string, string> = {
-    parent: 'parent', athlete: 'athlete', alumni: 'athlete', coach_volunteer: 'coach', club_member: 'athlete', resident: 'resident', other: 'other',
-  };
-  const fv = (name: string) => ((emailForm.elements.namedItem(name) as RadioNodeList | HTMLInputElement | null)?.value ?? '').trim();
-  /** 'school' or 'club' when someone is responding for an organisation, otherwise ''. */
-  const orgType = () => (fv('organisation') ? (fv('orgType') || 'club') : '');
-
-  function answers(): Answers {
-    const org = orgType();
-    return {
-      name: me.name || '',
-      postcode: pc?.postcode ?? (me.postcode || '').toUpperCase(),
-      ward: pc?.inBrent ? pc.ward : null,
-      respondent: org || REL_TO_RESPONDENT[me.relationship || ''] || 'other',
-      organisation: fv('organisation'),
-      role: fv('role'),
-      used: fv('used') || undefined,
-      frequency: fv('frequency') || undefined,
-      days: $$<HTMLInputElement>('input[name=days]:checked', emailForm).map((i) => i.value),
-      wouldUse: fv('wouldUse') || undefined,
-      pay: fv('pay') || undefined,
-      orgHours: fv('orgHours'),
-      orgYoungPeople: fv('orgYoungPeople'),
-      ownWords: ($('#em-personal') as HTMLTextAreaElement).value,
-    };
-  }
-
-  function current() {
-    const a = answers();
-    return { rel: me.relationship || 'other', a, body: buildEmail(a), to: [consultation.to] };
-  }
-
-  function syncQuestions() {
-    const org = orgType();
-    const used = fv('used');
-    $('[data-frequency]').classList.toggle('hidden', !(used === 'this_year' || used === 'before'));
-    $('[data-individual]').classList.toggle('hidden', Boolean(org));
-    $('[data-q-used]').textContent = org === 'school' ? 'Has your school used the indoor track?'
-      : org ? 'Has your club or group used the indoor track?'
-      : me.relationship === 'parent' ? 'Has your child used the indoor track?' : 'Have you used the indoor track?';
-  }
-
-  // Collapse "who it's from" to a summary only once we know them (after signing / on return), never mid-typing.
-  let showSummary = false;
-  function renderEmail() {
-    $('[data-identity-summary]').hidden = !showSummary;
-    $('[data-identity-fields]').hidden = showSummary;
-    $('[data-summary-name]').textContent = me.name || '';
-    $('[data-summary-place]').textContent = [me.email, pc?.inBrent && pc.ward ? `${pc.ward}, ${pc.postcode}` : (pc?.postcode ?? (me.postcode || '').toUpperCase())].filter(Boolean).join(' · ');
-    syncQuestions();
-    $('[data-subject]').textContent = subject;
-    $('[data-body]').textContent = current().body;
-  }
-  emailForm.addEventListener('change', renderEmail);
-  emailForm.addEventListener('input', renderEmail);
-  $('[data-identity-edit]').addEventListener('click', () => {
-    showSummary = false;
-    renderEmail();
-    $('#em-name').focus();
-  });
-  $('#em-personal').addEventListener('input', (e) => {
-    // Kept on this device so a return visit keeps their words.
-    me.line = (e.target as HTMLTextAreaElement).value;
-    save();
-    renderEmail();
-  });
-
-  function logEmail(action: 'email_opened' | 'email_sent', method: string) {
-    const { rel } = current();
-    insert('campaign_actions', {
-      action, method, ref, session_id: sid, relationship: rel,
-      ward: pc?.inBrent ? pc.ward : null, in_brent: pc?.inBrent ?? null, recipients: 1,
-    });
-  }
-
-  /** Records each response with the person's name, email and words, so Track Academy knows who responded. */
-  let responseId: string | null = null;
-  function recordResponse(method: string) {
-    if (responseId) return;
-    const a = answers();
-    const org = orgType();
-    responseId = crypto.randomUUID();
-    const row = {
-      id: responseId,
-      respondent: a.respondent,
-      organisation: org ? a.organisation || null : null,
-      used_track: a.used ?? null,
-      frequency: a.frequency ?? null,
-      days: a.days,
-      would_use: org ? null : a.wouldUse ?? null,
-      pay: org ? 'would_book' : a.pay ?? null,
-      keep_track: true,
-      org_hours_per_week: org && Number(a.orgHours) > 0 ? Number(a.orgHours) : null,
-      org_young_people: org && Number(a.orgYoungPeople) > 0 ? Math.round(Number(a.orgYoungPeople)) : null,
-      has_own_words: Boolean(a.ownWords && a.ownWords.trim()),
-      postcode_district: pc?.outward ?? null,
-      ward: pc?.inBrent ? pc.ward : null,
-      in_brent: pc?.inBrent ?? null,
-      returning_signer: Boolean(me.signed),
-      method, ref, session_id: sid,
-    };
-    const contact = {
-      full_name: (me.name || '').slice(0, 120) || null,
-      email: (me.email || '').toLowerCase().slice(0, 200) || null,
-      postcode: (pc?.postcode ?? me.postcode ?? '').toUpperCase().slice(0, 10) || null,
-      role: org ? a.role || null : null,
-      own_words: a.ownWords?.trim().slice(0, 1500) || null,
-    };
-    // The exact email handed to their email app (edits made inside their app aren't visible to us).
-    const sent = { email_subject: subject, email_body: current().body.slice(0, 8000) };
-    insert('consultation_responses', { ...row, ...contact, ...sent }).then(async (r) => {
-      // If newer columns aren't in the database yet, drop them and still keep the response.
-      if (r.ok || !/column/i.test(r.error)) return;
-      const r2 = await insert('consultation_responses', { ...row, ...contact });
-      if (!r2.ok && /column/i.test(r2.error)) insert('consultation_responses', row);
-    });
-  }
-
-  /** Clipboard with a fallback for older phones and in-app browsers (e.g. Instagram, WhatsApp). */
-  async function copyText(text: string): Promise<boolean> {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.cssText = 'position:fixed;opacity:0';
-      document.body.append(ta);
-      ta.select();
-      const ok = document.execCommand('copy');
-      ta.remove();
-      return ok;
-    }
-  }
-
-  /** If they ticked the box, their email line also becomes a story (once per wording), pending DSL review. */
-  let savedStory = '';
-  function saveLineAsStory() {
-    const line = ($('#em-personal') as HTMLTextAreaElement).value.trim();
-    if (!($('#em-story-ok') as HTMLInputElement).checked || line.length < 20 || line === savedStory) return;
-    savedStory = line;
-    const isParent = me.relationship === 'parent';
-    insert('campaign_stories', {
-      display_name: firstName(me.name) || 'Supporter',
-      relationship: me.relationship || 'other',
-      // A parent's line is usually about their child, so it is flagged for a safeguarding check.
-      age_band: isParent ? 'unknown' : '18_plus',
-      parent_consent: isParent,
-      consent_publish: true,
-      media_ok: false,
-      story: line,
-      contact_email: me.email?.toLowerCase() || null,
-      ref: ref ? `${ref}:email-line` : 'email-line',
-    });
-  }
-
-  let lastMethod = 'mailto';
-  for (const el of $$('[data-send]')) {
-    el.addEventListener('click', async (e) => {
-      const method = el.dataset.send!;
-      if (!me.name || !me.postcode || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(me.email || '')) {
-        e.preventDefault();
-        showSummary = false;
-        renderEmail();
-        const missing = !me.name ? '#em-name' : !me.postcode ? '#em-postcode' : '#em-email';
-        $(missing).focus();
-        $('[data-copy-note]').textContent = 'Add your name, email and postcode first, so the council knows you’re a real user.';
-        return;
-      }
-      const { body, to } = current();
-      if (method === 'mailto') {
-        (el as HTMLAnchorElement).href = `mailto:${to.join(',')}?subject=${enc(subject)}&body=${enc(body)}`;
-      } else if (method === 'gmail') {
-        (el as HTMLAnchorElement).href = `https://mail.google.com/mail/?view=cm&fs=1&to=${enc(to.join(','))}&su=${enc(subject)}&body=${enc(body)}`;
-      } else if (method === 'outlook') {
-        (el as HTMLAnchorElement).href = `https://outlook.live.com/mail/0/deeplink/compose?to=${enc(to.join(';'))}&subject=${enc(subject)}&body=${enc(body)}`;
-      }
-      lastMethod = method;
-      logEmail('email_opened', method);
-      recordResponse(method);
-      saveLineAsStory();
-      setTimeout(() => $('[data-confirm-sent]').classList.remove('hidden'), 1500);
-      if (method === 'copy') {
-        const ok = await copyText(`To: ${to.join(', ')}\nSubject: ${subject}\n\n${body}`);
-        $('[data-copy-note]').textContent = ok
-          ? `Copied. Paste it into a new email to ${consultation.to} and send.`
-          : 'Couldn’t copy automatically. Open “Preview the full email” and copy it from there.';
-      } else {
-        $('[data-copy-note]').textContent = '';
-      }
-    });
-  }
-  function showEmailed() {
-    $('[data-confirm-sent]').classList.add('hidden');
-    $('[data-sent-thanks]').classList.remove('hidden');
-    markStep('email', true);
-  }
-  $('[data-sent-yes]').addEventListener('click', () => {
-    logEmail('email_sent', lastMethod);
-    if (responseId) rpc('consultation_mark_sent', { response_id: responseId, sid }).catch(() => {});
-    me.consulted = true;
-    save();
-    showEmailed();
-  });
-  $('[data-sent-no]').addEventListener('click', () => $('[data-confirm-sent]').classList.add('hidden'));
-
-  // ================= Generic form helper =================
-  function wire(id: string, handler: (fd: FormData, f: HTMLFormElement) => Promise<string | null>) {
-    const f = $<HTMLFormElement>(id);
-    const msg = $('[data-form-msg]', f);
-    const button = $<HTMLButtonElement>('button[type=submit]', f);
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(f);
-      if (fd.get('website')) return; // bot honeypot
-      if (!f.checkValidity()) { f.reportValidity(); return; }
-      button.disabled = true;
-      msg.textContent = 'Sending…';
-      const err = await handler(fd, f);
-      button.disabled = false;
-      msg.textContent = err ?? '';
-    });
-    return f;
-  }
-  const offline = 'We couldn’t save this just now. Please try again, or email ' + campaign.contactEmail + '.';
-  const done = (f: HTMLFormElement, text: string) => {
-    f.innerHTML = `<p class="font-heading text-xl text-[var(--color-track-blue)]">✓ ${text}</p>`;
-  };
-
-  // Step 1 · Petition
-  wire('#petition-form', async (fd) => {
-    const info = pc && norm(pc.postcode) === norm(String(fd.get('postcode'))) ? pc : await lookupPostcode(String(fd.get('postcode')));
-    if (info) pc = info;
-    const r = await insert('petition_signatures', {
-      full_name: String(fd.get('full_name')).trim(),
-      email: String(fd.get('email')).trim().toLowerCase(),
-      postcode: info?.postcode ?? String(fd.get('postcode')).trim().toUpperCase(),
-      ward: info?.inBrent ? info.ward : null,
-      in_brent: info?.inBrent ?? null,
-      relationship: fd.get('relationship'),
-      consent_council: fd.get('consent_council') === 'on',
-      consent_updates: fd.get('consent_updates') === 'on',
-      ref,
-      session_id: sid, // lets the dashboard show whether this signer also emailed councillors
-    });
-    if (r.ok || r.duplicate) {
-      me.signed = true;
-      me.signedAt ||= new Date().toISOString();
-      save();
-      fillAll();
-      showSummary = Boolean(me.name && me.postcode);
-      if (me.email) $('[data-story-contact]').textContent = `We’ll contact you at ${me.email} if we need to check anything.`;
-      renderEmail();
-      showSigned(r.duplicate ? 'You’d already signed. Thank you.' : `Signed. Thank you, ${firstName(me.name)}.`);
-      justSigned = !r.duplicate;
-      loadStats();
-      // Move them straight on to the higher-impact step.
-      setTimeout(() => $('#email').scrollIntoView({ behavior: 'smooth' }), 900);
-      return null;
-    }
-    return offline;
-  });
-
-  // Story
-  const ageSel = $<HTMLSelectElement>('#st-age');
-  const parentBox = $('[data-parent-consent]');
-  ageSel.addEventListener('change', () => {
-    const child = ageSel.value !== '18_plus';
-    parentBox.hidden = !child;
-    $<HTMLInputElement>('input', parentBox).required = child;
-  });
-  wire('#story-form', async (fd, f) => {
-    const r = await insert('campaign_stories', {
-      display_name: firstName(String(fd.get('display_name'))),
-      relationship: me.relationship || 'other',
-      age_band: fd.get('age_band'),
-      story: String(fd.get('story')).trim(),
-      contact_email: me.email?.toLowerCase() || null,
-      consent_publish: fd.get('consent_publish') === 'on',
-      parent_consent: fd.get('parent_consent') === 'on',
-      media_ok: fd.get('media_ok') === 'on',
-      ref,
-    });
-    if (r.ok) { done(f, 'Thank you. We’ll check your story and get in touch if we need anything.'); return null; }
-    return offline;
-  });
-
-  // Skills
-  wire('#skills-form', async (fd, f) => {
-    if (!fd.getAll('skills').length && !String(fd.get('details') || '').trim()) return 'Tick at least one thing you can help with.';
-    const r = await insert('campaign_offers', {
-      full_name: String(fd.get('full_name')).trim(),
-      email: String(fd.get('email')).trim().toLowerCase(),
-      phone: String(fd.get('phone') || '').trim() || null,
-      skills: fd.getAll('skills'),
-      details: String(fd.get('details') || '').trim() || null,
-      ref,
-    });
-    if (r.ok) { done(f, 'Thank you. Someone from the campaign team will be in touch.'); return null; }
-    return offline;
-  });
-
-  // Survey (date-gated, anonymous: deliberately not pre-filled)
-  const surveyOpen = new Date() >= new Date(`${campaign.surveyOpensOn}T00:00:00`) || new URLSearchParams(location.search).has('survey');
-  if (surveyOpen) $('[data-survey]').hidden = false;
-  // Links like /protect-brent-athletics#survey open that item.
-  const openFromHash = () => {
-    if (!/^#(survey|story|skills)$/.test(location.hash)) return;
-    const d = document.querySelector<HTMLDetailsElement>(`details${location.hash}`);
-    if (d && !d.hidden) { d.open = true; d.scrollIntoView({ behavior: 'smooth' }); }
-  };
-  openFromHash();
-  $('[data-open-story]').addEventListener('click', () => setTimeout(openFromHash, 0));
-  window.addEventListener('hashchange', openFromHash);
-  const sForm = $<HTMLFormElement>('#survey-form');
-  for (const r of $$<HTMLInputElement>('input[name=is_member]', sForm)) {
-    r.addEventListener('change', () => {
-      const member = r.value === 'yes' && r.checked;
-      $('[data-branch=member]', sForm).classList.toggle('hidden', !member);
-      $('[data-branch=non-member]', sForm).classList.toggle('hidden', member);
-    });
-  }
-  wire('#survey-form', async (fd, f) => {
-    try { if (localStorage.getItem('ptt_survey_done')) return 'You’ve already answered on this device. Thank you.'; } catch {}
-    const isMember = fd.get('is_member') === 'yes';
-    const answer = isMember ? fd.get('would_consider_cancelling') : fd.get('would_consider_joining');
-    if (!answer) return 'Please answer the second question.';
-    const r = await insert('membership_survey', {
-      is_member: isMember,
-      membership_type: isMember ? fd.get('membership_type') : null,
-      members_in_household: isMember ? Number(fd.get('members_in_household') || 1) : null,
-      monthly_spend_band: isMember ? fd.get('monthly_spend_band') : null,
-      would_consider_cancelling: isMember ? answer : null,
-      would_consider_joining: isMember ? null : answer,
-      uses_centre_during_sessions: fd.get('uses_centre_during_sessions') === 'on',
-      postcode_district: String(fd.get('postcode_district') || '').trim().toUpperCase().slice(0, 4) || null,
-      comment: String(fd.get('comment') || '').trim() || null,
-      ref, session_id: sid,
-    });
-    if (r.ok) {
-      try { localStorage.setItem('ptt_survey_done', '1'); } catch {}
-      done(f, 'Thank you. Your answer has been recorded anonymously.');
-      return null;
-    }
-    return offline;
-  });
-
-  // ================= Share =================
-  const shareUrl = `${pageUrl}?ref=share`;
-  const text = `${campaign.shareText} ${shareUrl}`;
-  $<HTMLAnchorElement>('[data-share=whatsapp]').href = `https://wa.me/?text=${enc(text)}`;
-  $<HTMLAnchorElement>('[data-share=x]').href = `https://twitter.com/intent/tweet?text=${enc(`${campaign.shareText} ${campaign.hashtag}`)}&url=${enc(shareUrl)}`;
-  $<HTMLAnchorElement>('[data-share=facebook]').href = `https://www.facebook.com/sharer/sharer.php?u=${enc(shareUrl)}`;
-  const nativeBtn = $<HTMLButtonElement>('[data-share=native]');
-  if (navigator.share) nativeBtn.hidden = false;
-  for (const el of $$('[data-share]')) {
-    el.addEventListener('click', async () => {
-      const kind = el.dataset.share!;
-      if (kind === 'copy') {
-        const ok = await copyText(shareUrl);
-        el.textContent = ok ? 'Link copied ✓' : shareUrl;
-      }
-      if (kind === 'native') {
-        try { await navigator.share({ title: campaign.headline, text: campaign.shareText, url: shareUrl }); } catch { return; }
-      }
-      markStep('share', true);
-      insert('campaign_actions', { action: `share_${kind}`, ref, session_id: sid });
-    });
-  }
-
-  // ================= Live numbers =================
-  type Stats = {
-    petition: number; petition_today: number; wards_reached: number;
-    recent: { ward: string | null; created_at: string }[];
-    stories: { display_name: string; relationship: string; story: string; featured?: boolean }[];
-    stories_received?: number; stories_published?: number;
-  };
-  const SHOW_COUNT_FROM = 25; // below this, invite people to be among the first instead of showing a tiny number
-  const MILESTONES = [100, 250, 500, 1000, 1500, 2000, 2500, 5000, 7500, 10000];
-  const nextGoal = (n: number) => MILESTONES.find((m) => m > n) ?? Math.ceil((n + 1) / 5000) * 5000;
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let shownCount = 0;
-  let justSigned = false;
-
-  function animateCount(to: number) {
-    const els = $$('[data-count]');
-    const from = shownCount;
-    shownCount = to;
-    if (reduceMotion || from === to) { els.forEach((el) => (el.textContent = to.toLocaleString('en-GB'))); return; }
-    const start = performance.now(), dur = 900;
-    const step = (t: number) => {
-      const k = Math.min(1, (t - start) / dur), eased = 1 - Math.pow(1 - k, 3);
-      const v = Math.round(from + (to - from) * eased);
-      els.forEach((el) => (el.textContent = v.toLocaleString('en-GB')));
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-
-  function ago(iso: string) {
-    const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-    if (mins < 1) return 'just now';
-    if (mins < 60) return `${mins} minute${mins === 1 ? '' : 's'} ago`;
-    const hrs = Math.round(mins / 60);
-    if (hrs < 24) return `${hrs} hour${hrs === 1 ? '' : 's'} ago`;
-    const days = Math.round(hrs / 24);
-    return days === 1 ? 'yesterday' : `${days} days ago`;
-  }
-  let recent: Stats['recent'] = [];
-  let recentIndex = 0;
-  function showRecent() {
-    if (!recent.length) return;
-    const r = recent[recentIndex % recent.length];
-    const where = r.ward ? `Someone in ${r.ward} ward` : 'Someone outside Brent';
-    const el = $('[data-recent-text]');
-    el.style.opacity = '0';
-    setTimeout(() => { el.textContent = `${where} signed ${ago(r.created_at)}`; el.style.opacity = '1'; }, reduceMotion ? 0 : 250);
-    recentIndex++;
-  }
-  setInterval(() => { if (!document.hidden) showRecent(); }, 4500);
-
-  async function loadStats() {
-    if (!supabaseReady) return;
-    try {
-      const s = await rpc<Stats>('campaign_public_stats');
-      if (!s) return;
-      const n = Number(s.petition || 0);
-      const goal = nextGoal(n);
-      const pct = Math.max(2, Math.min(100, (n / goal) * 100));
-      const big = n >= SHOW_COUNT_FROM;
-
-      $('[data-counter]').hidden = false;
-      $('[data-live-counter]').hidden = !big;
-      if (big) animateCount(n);
-      $$('[data-count]').forEach((el) => (el.hidden = !big));
-      $('[data-count-label]').textContent = big ? 'people have signed' : 'Be one of the first to sign';
-      $('[data-count-label]').className = big
-        ? 'font-body text-base text-[var(--color-grey-700)]'
-        : 'font-heading text-[1.5rem] font-500 leading-tight text-[var(--color-track-blue)]';
-      $$<HTMLElement>('[data-bar]').forEach((el) => (el.style.width = `${pct}%`));
-      const bar = $('[data-progressbar]');
-      bar.setAttribute('aria-valuenow', String(n));
-      bar.setAttribute('aria-valuemax', String(goal));
-      $('[data-goal-text]').textContent = big
-        ? `${(goal - n).toLocaleString('en-GB')} more to reach ${goal.toLocaleString('en-GB')}`
-        : `First goal: ${goal.toLocaleString('en-GB')} signatures`;
-      $('[data-today]').textContent = s.petition_today > 0 && big ? `${s.petition_today.toLocaleString('en-GB')} today` : '';
-
-      recent = s.recent ?? [];
-      $('[data-recent]').hidden = !recent.length;
-      if (recent.length && !$('[data-recent-text]').textContent) { recentIndex = 0; showRecent(); }
-
-      if (justSigned && big) {
-        $('[data-signed-text]').textContent = `Signed. Thank you, ${firstName(me.name) || 'friend'}. You’re one of ${n.toLocaleString('en-GB')} people standing up for the track.`;
-        justSigned = false;
-      }
-
-      // Stories wall: up to 9 approved stories, anonymous labels, featured first.
-      const received = Number(s.stories_received ?? 0), published = Number(s.stories_published ?? 0);
-      if (received >= 20) {
-        const c = $('[data-stories-count]');
-        c.textContent = `${roughCount(received)} people have told us what the indoor track means to them.`;
-        c.hidden = false;
-      }
-      if (s.stories?.length) {
-        $('[data-wall]').replaceChildren(...s.stories.map((st) => storyCard({ text: st.story, label: st.display_name, featured: st.featured }, { clamp: true })));
-        $('[data-wall-footer]').hidden = false;
-        if (published > s.stories.length) {
-          $('[data-stories-all]').classList.remove('hidden');
-          $('[data-stories-all-btn]').textContent = `Read all ${published.toLocaleString('en-GB')} stories`;
-        } else {
-          $('[data-stories-all-btn]').hidden = true;
-        }
-      }
-    } catch { /* numbers are a bonus */ }
-  }
-  // Keep the count fresh while the page is open.
-  setInterval(() => { if (!document.hidden) loadStats(); }, 60000);
-
-  // ================= Video =================
+  // Play the winter-session clip only while it's on screen (and never if the visitor prefers reduced motion).
   const video = document.querySelector<HTMLVideoElement>('[data-campaign-video]');
-  if (video) {
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) video.controls = true;
-    else if ('IntersectionObserver' in window) {
-      new IntersectionObserver(([e]) => (e.isIntersecting ? video.play().catch(() => {}) : video.pause()), { threshold: 0.4 }).observe(video);
-    }
+  if (video && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => (e.isIntersecting ? video.play().catch(() => {}) : video.pause()), { threshold: 0.4 }).observe(video);
   }
-
-  // ================= Countdown to the consultation deadline =================
-  const deadline = new Date(consultation.deadlineISO).getTime();
-  function tick() {
-    const ms = deadline - Date.now();
-    const el = $('[data-left]');
-    if (ms <= 0) { el.textContent = 'Responses have closed'; return; }
-    const d = Math.floor(ms / 864e5), h = Math.floor((ms % 864e5) / 36e5), m = Math.floor((ms % 36e5) / 6e4);
-    const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
-    el.textContent = d >= 2 ? `${plural(d, 'day')} left`
-      : d === 1 ? `1 day${h ? `, ${plural(h, 'hour')}` : ''} left`
-      : h > 0 ? `${plural(h, 'hour')}${m ? ` ${m} min` : ''} left` : `${plural(m, 'minute')} left`;
-  }
-  tick();
-  setInterval(tick, 30000);
-
-  // ================= Personal link (?k=token) =================
-  // Signers' emails carry a private link that fills in their details and earlier words on any device.
-  // No fingerprinting: the token is unguessable and removed from the address bar after use.
-  async function recognise() {
-    const params = new URLSearchParams(location.search);
-    const token = params.get('k');
-    if (!token) return false;
-    let found = false;
-    if (/^[0-9a-f-]{36}$/i.test(token)) {
-      try {
-        const r = await rpc<{ full_name: string; email: string; postcode: string; relationship: string; signed_at: string; story: string | null } | null>('campaign_lookup', { token });
-        if (r && r.full_name) {
-          me = { ...me, name: r.full_name, email: r.email, postcode: r.postcode, relationship: r.relationship, signed: true, signedAt: r.signed_at, story: r.story ?? me.story };
-          save();
-          found = true;
-        }
-      } catch { /* not recognised: carry on as a new visitor */ }
-    }
-    params.delete('k');
-    history.replaceState(null, '', `${location.pathname}${params.toString() ? `?${params}` : ''}${location.hash}`);
-    return found;
-  }
-
-  // ================= Start-up =================
-  (async () => {
-    const viaLink = await recognise();
-    fillAll();
-    if (me.postcode) resolvePostcode(me.postcode);
-    showSummary = Boolean(me.signed && me.name && me.postcode);
-    if (me.signed) showSigned(me.name ? `You’ve signed, ${firstName(me.name)}. Thank you.` : undefined);
-    if (me.consulted) showEmailed();
-    const words = me.line || me.story;
-    const personal = $('#em-personal') as HTMLTextAreaElement;
-    if (words && !personal.value) personal.value = words;
-    if (me.email) $('[data-story-contact]').textContent = `We’ll contact you at ${me.email} if we need to check anything.`;
-    renderEmail();
-    loadStats();
-    // Returning signers (personal link, or a reminder linking here) land on step 2.
-    // Small delay so images above have laid out and the jump lands in the right place.
-    if (me.signed && !me.consulted && (viaLink || !location.hash)) setTimeout(() => $('#email').scrollIntoView(), 400);
-  })();
 </script>
