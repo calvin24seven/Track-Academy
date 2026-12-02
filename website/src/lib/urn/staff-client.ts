@@ -88,10 +88,17 @@ export async function enrol(s: Session): Promise<{ id: string; qr: string; secre
   return { id: r.id, qr: qrSrc(r.totp.qr_code), secret: r.totp.secret };
 }
 
-/** Supabase returns the QR as raw SVG after "data:image/svg+xml;utf-8,"; characters like # break that as an image URL, so re-encode it. */
+/**
+ * Supabase returns the QR either as bare SVG markup (current versions) or as raw SVG after "data:image/svg+xml;utf-8,".
+ * Neither works as an image URL as-is (characters like # break it), so always build an encoded data URL.
+ */
 function qrSrc(qr: string): string {
-  if (!qr.startsWith('data:') || /;base64,/.test(qr.slice(0, 60))) return qr;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr.slice(qr.indexOf(',') + 1))}`;
+  const s = qr.trim();
+  if (/^data:[^,]*;base64,/.test(s)) return s;
+  const svg = s.startsWith('data:') ? s.slice(s.indexOf(',') + 1) : s;
+  let markup = svg;
+  try { markup = decodeURIComponent(svg); } catch { /* already raw */ }
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
 }
 
 /** Verifies a 6-digit code and upgrades the session to AAL2. */

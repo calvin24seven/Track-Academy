@@ -201,12 +201,16 @@ async function viewEnrol(s: auth.Session) {
   try { f = await auth.enrol(s); } catch (e) { setView(gateCard(h('h1', { tabindex: '-1', class: C.h1 }, 'Something went wrong'), h('p', { class: `mt-3 ${C.body}` }, String((e as Error).message)), h('button', { class: `mt-4 ${C.btn2}`, onclick: () => boot() }, 'Try again'))); return; }
   const code = h('input', { id: 'totp-code', class: `${C.input} max-w-[10rem] text-center text-lg tracking-[0.3em]`, inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6' });
   const status = h('p', { class: `mt-2 ${C.body}`, role: 'status' });
+  const keyBox = h('details', { class: C.body }, h('summary', { class: 'cursor-pointer font-semibold' }, "Can't scan? Enter this key instead"), h('code', { class: 'mt-2 block break-all bg-[var(--color-grey-100)] p-2 text-xs' }, f.secret)) as HTMLDetailsElement;
+  const qr = h('img', { src: f.qr, alt: 'QR code for your authenticator app', class: 'mx-auto my-5 h-48 w-48 border border-[var(--color-grey-300)] bg-white p-2' }) as HTMLImageElement;
+  // If the QR image can't be shown, hide the empty box and open the typed-key option instead.
+  qr.addEventListener('error', () => { qr.hidden = true; keyBox.open = true; });
   setView(gateCard(
     h('h1', { tabindex: '-1', class: C.h1 }, 'Set up your authenticator'),
     h('p', { class: `mt-3 ${C.body}` }, 'URN records include children\'s details, so every sign-in needs a code from an authenticator app on your own phone (for example Google Authenticator, Microsoft Authenticator or 1Password). You only do this once.'),
     h('ol', { class: `mt-4 list-decimal space-y-2 pl-5 ${C.body}` }, h('li', null, 'Open the app and add a new account.'), h('li', null, 'Scan this QR code.'), h('li', null, 'Type the 6-digit code it shows.')),
-    h('img', { src: f.qr, alt: 'QR code for your authenticator app', class: 'mx-auto my-5 h-48 w-48 border border-[var(--color-grey-300)] bg-white p-2' }),
-    h('details', { class: C.body }, h('summary', { class: 'cursor-pointer font-semibold' }, "Can't scan? Enter this key instead"), h('code', { class: 'mt-2 block break-all bg-[var(--color-grey-100)] p-2 text-xs' }, f.secret)),
+    qr,
+    keyBox,
     h('form', { class: 'mt-5', onsubmit: async (e: Event) => {
       e.preventDefault();
       if (!/^\d{6}$/.test(code.value.trim())) { status.textContent = 'Enter the 6-digit code.'; return; }
