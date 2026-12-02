@@ -21,7 +21,7 @@ const btnPrimary = 'inline-flex min-h-12 items-center justify-center bg-[var(--c
 const btnSecondary = 'inline-flex min-h-12 items-center justify-center border-2 border-[var(--color-track-blue)] px-6 py-3 font-body text-sm font-semibold uppercase tracking-wide text-[var(--color-track-blue)] transition-all hover:bg-[var(--color-track-blue)] hover:text-white active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-track-orange)]';
 const note = 'border-l-4 border-[var(--color-track-orange)] bg-[var(--color-grey-100)] p-4 font-body text-sm leading-[1.6] text-[var(--color-grey-700)]';
 const link = 'font-semibold text-[var(--color-track-blue)] underline decoration-[var(--color-track-orange)] decoration-2 underline-offset-4';
-const steps = ['About you', 'Athlete', 'Address', 'Contact', 'Check and send'];
+const steps = ['Getting started', 'Athlete', 'Address', 'Contact', 'Check and send'];
 ---
 
 <BaseLayout {...seo} hideNewsletterPopup hideMobileCta hideCampaignBanner>
@@ -66,7 +66,7 @@ const steps = ['About you', 'Athlete', 'Address', 'Contact', 'Check and send'];
 
           <!-- STEP 1 -->
           <section class="urn-step space-y-7" data-step="0" aria-labelledby="step-0-title">
-            <h2 id="step-0-title" tabindex="-1" class={stepTitle}>About you</h2>
+            <h2 id="step-0-title" tabindex="-1" class={stepTitle}>Getting started</h2>
 
             <UrnField name="submitted_by" label="Who is filling in this form?" group>
               <div class="grid gap-2">
@@ -103,8 +103,8 @@ const steps = ['About you', 'Athlete', 'Address', 'Contact', 'Check and send'];
             <UrnField name="other_club" label="Is the athlete currently a member of another athletics club?" group>
               <div class="grid gap-2">
                 <label class={radio}><input class={radioInput} type="radio" name="other_club" value="no" /> <span>No</span></label>
-                <label class={radio}><input class={radioInput} type="radio" name="other_club" value="first_claim" /> <span>Yes, it's their main (first-claim) club</span></label>
-                <label class={radio}><input class={radioInput} type="radio" name="other_club" value="second_claim" /> <span>Yes, and they want Track Academy as their second-claim club</span></label>
+                <label class={radio}><input class={radioInput} type="radio" name="other_club" value="first_claim" /> <span id="v-club-first">Yes, it's their main (first-claim) club</span></label>
+                <label class={radio}><input class={radioInput} type="radio" name="other_club" value="second_claim" /> <span id="v-club-second">Yes, and they want Track Academy as their second-claim club</span></label>
               </div>
             </UrnField>
 
@@ -114,7 +114,7 @@ const steps = ['About you', 'Athlete', 'Address', 'Contact', 'Check and send'];
 
             <div id="urn-coc-note" class={note} hidden>
               <p class="font-semibold text-[var(--color-grey-900)]">You'll need to start a Change of Club first</p>
-              <p class="mt-2">An athlete can only compete for one main club. To make Track Academy the main club, the athlete (or parent) starts a transfer in their own myAthletics account: <em>myMembership → Club Transfer → Start New Transfer</em>. England Athletics may charge a £10 transfer fee, and the old club has up to 28 days to respond.</p>
+              <p id="v-coc" class="mt-2">An athlete can only compete for one main club. To make Track Academy the main club, the athlete (or parent) starts a transfer in their own myAthletics account: <em>myMembership → Club Transfer → Start New Transfer</em>. England Athletics may charge a £10 transfer fee, and the old club has up to 28 days to respond.</p>
               <p class="mt-2"><a class={link} href="https://englandathleticssupport.freshdesk.com/support/solutions/articles/101000412307-how-do-i-change-my-first-claim-club-" target="_blank" rel="noopener noreferrer">How to change club (England Athletics)</a></p>
               <p class="mt-2">Please still send this form, so we're ready to confirm the transfer.</p>
             </div>
@@ -158,7 +158,7 @@ const steps = ['About you', 'Athlete', 'Address', 'Contact', 'Check and send'];
           <!-- STEP 3 -->
           <section class="urn-step space-y-7" data-step="2" aria-labelledby="step-2-title" hidden>
             <h2 id="step-2-title" tabindex="-1" class={stepTitle}>Home address</h2>
-            <p class="font-body text-base leading-[1.6] text-[var(--color-grey-700)]">The athlete's home address, as England Athletics should hold it.</p>
+            <p id="v-address" class="font-body text-base leading-[1.6] text-[var(--color-grey-700)]">The athlete's home address, as England Athletics should hold it.</p>
             <UrnField name="postcode" label="Postcode">
               <div class="flex flex-wrap gap-3">
                 <input id="postcode" name="postcode" class={`${input} max-w-[10rem] uppercase`} autocomplete="postal-code" maxlength="8" />
@@ -201,7 +201,7 @@ const steps = ['About you', 'Athlete', 'Address', 'Contact', 'Check and send'];
             </div>
 
             <div id="urn-guardian-contact" class="space-y-7" hidden>
-              <p class="font-body text-base leading-[1.6] text-[var(--color-grey-700)]">Because the athlete is under 18, we need a parent or guardian's details. England Athletics will email the parent or guardian with the registration and URN.</p>
+              <p id="v-guardian" class="font-body text-base leading-[1.6] text-[var(--color-grey-700)]">Because the athlete is under 18, we need a parent or guardian's details. England Athletics will email the parent or guardian with the registration and URN.</p>
               <UrnField name="guardian_name" label="Parent or guardian's full name">
                 <input id="guardian_name" name="guardian_name" class={input} autocomplete="section-guardian name" maxlength="120" />
               </UrnField>
@@ -221,7 +221,7 @@ const steps = ['About you', 'Athlete', 'Address', 'Contact', 'Check and send'];
               </UrnField>
 
               <div id="urn-young-contact" class="space-y-7 border-t border-[var(--color-grey-300)] pt-7" hidden>
-                <p class="font-body text-base leading-[1.6] text-[var(--color-grey-700)]">The athlete's own contact details, if they have them.</p>
+                <p id="v-young" class="font-body text-base leading-[1.6] text-[var(--color-grey-700)]">The athlete's own contact details, if they have them.</p>
                 <UrnField name="young_phone" label="Athlete's mobile" optional>
                   <input id="young_phone" name="young_phone" type="tel" class={`${input} max-w-[18rem]`} autocomplete="tel" maxlength="20" />
                 </UrnField>
@@ -276,7 +276,7 @@ const steps = ['About you', 'Athlete', 'Address', 'Contact', 'Check and send'];
           <h3 class="mt-8 font-heading text-xl font-500 text-[var(--color-track-blue)]">What happens next</h3>
           <ol class="mt-3 list-decimal space-y-2 pl-5 font-body text-base leading-[1.6] text-[var(--color-grey-700)]">
             <li>Our staff check your details, usually within a week. If anything needs checking, we'll get in touch.</li>
-            <li>We register the athlete with England Athletics.</li>
+            <li id="v-done-register">We register the athlete with England Athletics.</li>
             <li id="urn-done-fee">England Athletics charges a registration fee. We'll confirm who pays.</li>
             <li>England Athletics emails the URN directly.</li>
           </ol>
@@ -317,7 +317,7 @@ const steps = ['About you', 'Athlete', 'Address', 'Contact', 'Check and send'];
     young_phone: "Athlete's mobile", young_email: "Athlete's email", privacy_ack: 'Privacy', guardian_consent: 'Parent or guardian consent',
   };
   const FRIENDLY: Record<string, string> = {
-    submitted_by: 'Choose who is filling in this form', urn_answer: 'Choose whether the athlete has a URN', other_club: 'Choose whether the athlete is in another club',
+    submitted_by: 'Choose who is filling in this form', urn_answer: 'Choose whether there is already a URN', other_club: 'Choose whether there is another club',
     title: 'Choose a title', sex_at_birth: 'Choose sex at birth', athletic_status: 'Choose an athletic status', house: 'Enter the house number or name',
     address_line1: 'Enter the street', town: 'Enter the town or city', postcode: 'Enter a real UK postcode, for example NW10 3QX',
     phone: 'Enter a UK telephone number, for example 07700 900123', email: 'Enter an email address, for example name@example.com',
@@ -406,10 +406,10 @@ const steps = ['About you', 'Athlete', 'Address', 'Contact', 'Check and send'];
       if (v.date_of_birth === 'invalid' || (v.date_of_birth && age === null)) errors.date_of_birth = 'Enter a real date, for example 27 03 2012';
       else if (!v.date_of_birth) errors.date_of_birth = 'Enter the date of birth';
       else if (age !== null && (age < 4 || age > 100)) errors.date_of_birth = 'Check the year. The athlete must be aged 4 or over.';
-      else if (age !== null && age < 16 && v.submitted_by !== 'guardian') errors.date_of_birth = `The athlete is ${age}. A parent or guardian must fill in this form. Go back to step 1 and choose "I'm a parent or guardian".`;
-      else if (age !== null && age >= 18 && v.submitted_by !== 'adult_athlete' && v.submitted_by !== 'guardian') errors.date_of_birth = `The athlete is ${age}. Go back to step 1 and choose "I'm the athlete, aged 18 or over".`;
-      else if (age !== null && age >= 18 && v.submitted_by === 'guardian') errors.date_of_birth = `The athlete is ${age}, so they need to fill in this form themselves.`;
-      else if (age !== null && (age === 16 || age === 17) && v.submitted_by === 'adult_athlete') errors.date_of_birth = `The athlete is ${age}. Go back to step 1 and choose "I'm the athlete, aged 16 or 17" or "I'm a parent or guardian".`;
+      else if (age !== null && age < 16 && v.submitted_by !== 'guardian') errors.date_of_birth = `${subject(v)} ${age}. A parent or guardian must fill in this form. Go back to step 1 and choose "I'm a parent or guardian".`;
+      else if (age !== null && age >= 18 && v.submitted_by !== 'adult_athlete' && v.submitted_by !== 'guardian') errors.date_of_birth = `${subject(v)} ${age}. Go back to step 1 and choose "I'm the athlete, aged 18 or over".`;
+      else if (age !== null && age >= 18 && v.submitted_by === 'guardian') errors.date_of_birth = `${subject(v)} ${age}, so they need to fill in this form themselves.`;
+      else if (age !== null && (age === 16 || age === 17) && v.submitted_by === 'adult_athlete') errors.date_of_birth = `${subject(v)} ${age}. Go back to step 1 and choose "I'm the athlete, aged 16 or 17" or "I'm a parent or guardian".`;
     }
     if (step === 3) {
       const minor = age !== null && age < 18;
@@ -498,10 +498,50 @@ const steps = ['About you', 'Athlete', 'Address', 'Contact', 'Check and send'];
     const parent = v.submitted_by === 'guardian';
     $('#first_name').setAttribute('autocomplete', parent ? 'off' : 'given-name');
     $('#last_name').setAttribute('autocomplete', parent ? 'off' : 'family-name');
-    $('#urn-athlete-lead').textContent = parent
-      ? "Enter your child's details, not your own. These go to England Athletics exactly as you type them."
-      : 'These details go to England Athletics exactly as you type them.';
+    applyVoice(voiceOf(v));
   }
+
+  // ---------- Wording that follows who is filling in the form ----------
+  // [selector, neutral (no answer yet), athlete filling for themselves, parent filling for their child]
+  type Voice = 'neutral' | 'self' | 'parent';
+  function voiceOf(v: Values): Voice { return v.submitted_by === 'guardian' ? 'parent' : (v.submitted_by ? 'self' : 'neutral'); }
+  const lbl = (name: string) => `[data-field="${name}"] .urn-label`;
+  const VOICE: [string, string, string, string][] = [
+    [lbl('urn_answer'), 'Does the athlete already have an England Athletics URN?', 'Do you already have an England Athletics URN?', 'Does your child already have an England Athletics URN?'],
+    ['#urn_answer-hint', "You'd have one if they've been registered with any athletics club before, even years ago.", "You'd have one if you've been registered with any athletics club before, even years ago.", "They'd have one if they've been registered with any athletics club before, even years ago."],
+    [lbl('ea_registered_name'), "Athlete's name exactly as registered with England Athletics", 'Your name exactly as registered with England Athletics', "Your child's name exactly as registered with England Athletics"],
+    [lbl('other_club'), 'Is the athlete currently a member of another athletics club?', 'Are you currently a member of another athletics club?', 'Is your child currently a member of another athletics club?'],
+    ['#v-club-first', "Yes, it's their main (first-claim) club", "Yes, it's my main (first-claim) club", "Yes, it's their main (first-claim) club"],
+    ['#v-club-second', 'Yes, and they want Track Academy as their second-claim club', 'Yes, and I want Track Academy as my second-claim club', 'Yes, and they want Track Academy as their second-claim club'],
+    ['#v-coc', 'An athlete can only compete for one main club. To make Track Academy the main club, the athlete (or parent) starts a transfer in their own myAthletics account:', 'You can only compete for one main club. To make Track Academy your main club, start a transfer in your myAthletics account:', "An athlete can only compete for one main club. To make Track Academy your child's main club, start a transfer in the myAthletics account that holds their registration:"],
+    ['#step-1-title', 'About the athlete', 'About you', 'About your child'],
+    ['#urn-athlete-lead', 'These details go to England Athletics exactly as you type them.', 'These details go to England Athletics exactly as you type them.', "Enter your child's details, not your own. These go to England Athletics exactly as you type them."],
+    ['#sex_at_birth-hint', "England Athletics needs this to place athletes in the right competition categories. It's kept confidential and is only seen by the staff who register the athlete.", "England Athletics needs this to place athletes in the right competition categories. It's kept confidential and is only seen by the staff who register you.", "England Athletics needs this to place athletes in the right competition categories. It's kept confidential and is only seen by the staff who register your child."],
+    ['#athletic_status-hint', "Choose 'Not a current athlete' if they haven't competed before.", "Choose 'Not a current athlete' if you haven't competed before.", "Choose 'Not a current athlete' if your child hasn't competed before."],
+    ['#v-address', "The athlete's home address, as England Athletics should hold it.", 'Your home address, as England Athletics should hold it.', "Your child's home address, as England Athletics should hold it."],
+    ['#v-guardian', "Because the athlete is under 18, we need a parent or guardian's details. England Athletics will email the parent or guardian with the registration and URN.", "Because you're under 18, we need a parent or guardian's details. England Athletics will email them with your registration and URN.", 'Because your child is under 18, we need your details as their parent or guardian. England Athletics will email you with the registration and URN.'],
+    [lbl('guardian_name'), "Parent or guardian's full name", "Parent or guardian's full name", 'Your full name'],
+    [lbl('guardian_relationship'), 'Relationship to the athlete', 'Their relationship to you', 'Your relationship to your child'],
+    [lbl('guardian_phone'), "Parent or guardian's telephone", "Parent or guardian's telephone", 'Your telephone'],
+    [lbl('guardian_email'), "Parent or guardian's email address", "Parent or guardian's email address", 'Your email address'],
+    [lbl('guardian_email_confirm'), "Confirm parent or guardian's email address", "Confirm parent or guardian's email address", 'Confirm your email address'],
+    ['#v-young', "The athlete's own contact details, if they have them.", 'Your own mobile and email, if you want us to have them.', "Your child's own contact details, if they have them."],
+    [lbl('young_phone'), "Athlete's mobile", 'Your mobile', "Your child's mobile"],
+    [lbl('young_email'), "Athlete's email address", 'Your email address', "Your child's email address"],
+    ['#v-done-register', 'We register the athlete with England Athletics.', 'We register you with England Athletics.', 'We register your child with England Athletics.'],
+  ];
+  function applyVoice(voice: Voice) {
+    const i = voice === 'self' ? 2 : voice === 'parent' ? 3 : 1;
+    for (const row of VOICE) {
+      const el = document.querySelector<HTMLElement>(row[0]);
+      if (!el) continue;
+      // The Change of Club note keeps its <em> menu path, so only its opening text changes.
+      if (row[0] === '#v-coc') (el.firstChild as Text).textContent = `${row[i]} `;
+      else el.textContent = row[i];
+    }
+  }
+  /** Start of the age messages: "You're 12" / "Your child is 12" / "The athlete is 12". */
+  function subject(v: Values) { return ({ self: "You're", parent: 'Your child is', neutral: 'The athlete is' } as const)[voiceOf(v)]; }
 
   // ---------- Consent wording (the exact text shown is what we store) ----------
   function consentTexts(v: Values) {
@@ -529,12 +569,12 @@ const steps = ['About you', 'Athlete', 'Address', 'Contact', 'Check and send'];
     const urn: Record<string, string> = { yes: 'Yes', no: 'No', unsure: 'Not sure' };
     const club: Record<string, string> = { no: 'No', first_claim: 'Yes, first claim', second_claim: 'Yes, second claim wanted' };
     const sections: [string, number, [string, string][]][] = [
-      ['About you', 0, [
+      ['Getting started', 0, [
         ['Filled in by', who[v.submitted_by] ?? ''], ['Existing URN', urn[v.urn_answer] ?? ''],
         ...(v.urn_answer === 'yes' ? [['URN', v.existing_urn || 'Not given'], ['Registered name', v.ea_registered_name], ['Registered date of birth', v.ea_registered_dob ? fmtDate(v.ea_registered_dob) : '']] as [string, string][] : []),
         ['Another club', club[v.other_club] ?? ''], ...(v.club_name ? [['Club', v.club_name]] as [string, string][] : []),
       ]],
-      ['Athlete', 1, [['Name', `${v.title} ${v.first_name} ${v.last_name}`], ['Date of birth', v.date_of_birth ? fmtDate(v.date_of_birth) : ''], ['Sex at birth', v.sex_at_birth], ['Athletic status', v.athletic_status]]],
+      [({ self: 'You', parent: 'Your child', neutral: 'Athlete' })[voiceOf(v)], 1, [['Name', `${v.title} ${v.first_name} ${v.last_name}`], ['Date of birth', v.date_of_birth ? fmtDate(v.date_of_birth) : ''], ['Sex at birth', v.sex_at_birth], ['Athletic status', v.athletic_status]]],
       ['Address', 2, [['Address', [v.house, v.address_line1, v.address_line2, v.address_line3, v.town, v.postcode].filter(Boolean).join(', ')]]],
       ['Contact', 3, minor ? [
         ['Parent or guardian', `${v.guardian_name} (${v.guardian_relationship})`], ['Telephone', v.guardian_phone], ['Email', v.guardian_email],

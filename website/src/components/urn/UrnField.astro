@@ -18,14 +18,14 @@ const labelClass = 'block font-body text-sm font-semibold text-[var(--color-grey
 ---
 {group ? (
   <fieldset class={`urn-field ${className}`} data-field={name} hidden={hidden} aria-describedby={`${hint ? `${name}-hint ` : ''}${name}-error`}>
-    <legend class={labelClass}>{label}{optional && <span class="font-normal text-[var(--color-grey-500)]"> (optional)</span>}</legend>
+    <legend class={labelClass}><span class="urn-label">{label}</span>{optional && <span class="font-normal text-[var(--color-grey-500)]"> (optional)</span>}</legend>
     {hint && <p id={`${name}-hint`} class="mt-1 font-body text-sm leading-[1.5] text-[var(--color-grey-500)]">{hint}</p>}
     <div class="mt-2"><slot /></div>
     <p id={`${name}-error`} class="urn-error mt-2 font-body text-sm font-semibold text-[var(--color-error)]" hidden></p>
   </fieldset>
 ) : (
   <div class={`urn-field ${className}`} data-field={name} hidden={hidden}>
-    <label for={name} class={labelClass}>{label}{optional && <span class="font-normal text-[var(--color-grey-500)]"> (optional)</span>}</label>
+    <label for={name} class={labelClass}><span class="urn-label">{label}</span>{optional && <span class="font-normal text-[var(--color-grey-500)]"> (optional)</span>}</label>
     {hint && <p id={`${name}-hint`} class="mt-1 font-body text-sm leading-[1.5] text-[var(--color-grey-500)]">{hint}</p>}
     <div class="mt-2"><slot /></div>
     <p id={`${name}-error`} class="urn-error mt-2 font-body text-sm font-semibold text-[var(--color-error)]" hidden></p>
