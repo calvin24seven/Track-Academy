@@ -102,9 +102,16 @@ function qrSrc(qr: string): string {
 }
 
 /** Verifies a 6-digit code and upgrades the session to AAL2. */
-export async function verify(s: Session, factorId: string, code: string): Promise<Session> {
+export class SessionExpired extends AuthError {}
+export class WrongCode extends AuthError {}
+
+export async function verify(_s: Session, factorId: string, code: string): Promise<Session> {
+  // The setup page can sit open for longer than the 1-hour access token, so always use a refreshed session.
+  const s = await session();
+  if (!s) throw new SessionExpired('Your sign-in has expired.');
   const ch = await auth(`factors/${factorId}/challenge`, { method: 'POST', body: '{}' }, s.access_token);
-  const t = await auth(`factors/${factorId}/verify`, { method: 'POST', body: JSON.stringify({ challenge_id: ch.id, code }) }, s.access_token);
+  const t = await auth(`factors/${factorId}/verify`, { method: 'POST', body: JSON.stringify({ challenge_id: ch.id, code }) }, s.access_token)
+    .catch((e: Error) => { throw /invalid|code/i.test(e.message) ? new WrongCode(e.message) : e; });
   const n = fromTokens(t);
   save(n);
   return n;

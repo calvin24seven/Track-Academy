@@ -215,8 +215,15 @@ async function viewEnrol(s: auth.Session) {
       e.preventDefault();
       if (!/^\d{6}$/.test(code.value.trim())) { status.textContent = 'Enter the 6-digit code.'; return; }
       status.textContent = 'Checking…';
-      try { await auth.verify(s, f.id, code.value.trim()); boot(); } catch { status.textContent = "That code didn't work. Codes change every 30 seconds; try the current one."; code.select(); }
+      try { await auth.verify(s, f.id, code.value.trim()); boot(); } catch (err) { if (codeError(err, status, "That code didn't work. Codes change every 30 seconds; try the current one.")) code.select(); }
     } }, h('label', { for: 'totp-code', class: C.label }, '6-digit code'), h('div', { class: 'mt-1 flex gap-3' }, code, h('button', { type: 'submit', class: C.btn }, 'Verify')), status)));
+}
+
+/** Explains a failed code check. Returns false when the page has moved on (sign-in expired). */
+function codeError(err: unknown, status: HTMLElement, wrongCode: string): boolean {
+  if (err instanceof auth.SessionExpired) { boot('Your sign-in link has expired. Enter your email to get a new one.'); return false; }
+  status.textContent = err instanceof auth.WrongCode ? wrongCode : `We couldn't check the code: ${(err as Error).message}. Try again, or sign out and request a new link.`;
+  return true;
 }
 
 function viewChallenge(s: auth.Session, factorId: string) {
@@ -229,7 +236,7 @@ function viewChallenge(s: auth.Session, factorId: string) {
       e.preventDefault();
       if (!/^\d{6}$/.test(code.value.trim())) { status.textContent = 'Enter the 6-digit code.'; return; }
       status.textContent = 'Checking…';
-      try { await auth.verify(s, factorId, code.value.trim()); boot(); } catch { status.textContent = "That code didn't work. Try the current one."; code.value = ''; code.focus(); }
+      try { await auth.verify(s, factorId, code.value.trim()); boot(); } catch (err) { if (codeError(err, status, "That code didn't work. Try the current one.")) { code.value = ''; code.focus(); } }
     } }, h('label', { for: 'totp-code', class: C.label }, '6-digit code'), h('div', { class: 'mt-1 flex gap-3' }, code, h('button', { type: 'submit', class: C.btn }, 'Verify')), status),
     h('p', { class: `mt-6 ${C.muted}` }, 'Lost your phone? Ask a URN admin or Calvin to reset your authenticator.'),
     h('button', { class: `mt-3 ${C.link} font-body text-sm`, onclick: async () => { await auth.signOut(); boot(); } }, 'Sign out')));
