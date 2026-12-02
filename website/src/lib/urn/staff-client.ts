@@ -85,7 +85,13 @@ export async function factors(s: Session): Promise<Factor[]> {
 export async function enrol(s: Session): Promise<{ id: string; qr: string; secret: string }> {
   for (const f of await factors(s)) if (f.factor_type === 'totp' && f.status !== 'verified') await auth(`factors/${f.id}`, { method: 'DELETE' }, s.access_token).catch(() => {});
   const r = await auth('factors', { method: 'POST', body: JSON.stringify({ factor_type: 'totp', friendly_name: `Authenticator ${new Date().toISOString().slice(0, 16)}`, issuer: 'Track Academy staff' }) }, s.access_token);
-  return { id: r.id, qr: r.totp.qr_code, secret: r.totp.secret };
+  return { id: r.id, qr: qrSrc(r.totp.qr_code), secret: r.totp.secret };
+}
+
+/** Supabase returns the QR as raw SVG after "data:image/svg+xml;utf-8,"; characters like # break that as an image URL, so re-encode it. */
+function qrSrc(qr: string): string {
+  if (!qr.startsWith('data:') || /;base64,/.test(qr.slice(0, 60))) return qr;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr.slice(qr.indexOf(',') + 1))}`;
 }
 
 /** Verifies a 6-digit code and upgrades the session to AAL2. */
