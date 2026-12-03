@@ -8,7 +8,7 @@ import { Image } from 'astro:assets';
 import ReadyToRace from '../assets/programme/ready-to-race.jpg';
 import SummerCalendar from '../assets/website-2026/summer-calendar-2027.png';
 import WinterCalendar from '../assets/website-2026/winter-calendar-2026-27.png';
-import { calendarLastReviewed, calendarLinks, clubFixtures } from '../data/programme-calendar';
+import { sanityCalendarLastUpdated, calendarLinks, clubFixtures } from '../data/programme-calendar';
 
 const seo = {
   title: 'Competitions & Fixtures — Track Academy',
@@ -93,7 +93,7 @@ const checklist = [
           <p class="mb-3 font-body text-sm font-semibold uppercase tracking-[-0.05em] text-[var(--color-track-orange)]">Track Academy calendar</p>
           <h2 id="fixture-heading" class="font-heading text-[clamp(1.75rem,4vw,3rem)] font-500 leading-[1.03] tracking-[-0.02em] text-[var(--color-track-blue)]">Club fixtures and selections</h2>
         </div>
-        <p class="font-body text-sm text-[var(--color-grey-500)]">Last reviewed: {new Date(`${calendarLastReviewed}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        <p class="font-body text-sm text-[var(--color-grey-500)]">Last reviewed: {new Date(`${sanityCalendarLastUpdated}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
       </div>
 
       <div id="fixture-list" class="space-y-4">
@@ -106,7 +106,7 @@ const checklist = [
               <p class="mt-2 font-body text-sm leading-[1.55] text-[var(--color-grey-700)]">{fixture.venue} · {fixture.ages}</p>
               <p class="mt-3 font-body text-sm leading-[1.55] text-[var(--color-grey-700)]">{fixture.entry}</p>
             </div>
-            <span class="w-fit bg-[var(--color-track-blue)] px-3 py-1.5 font-body text-xs font-semibold uppercase tracking-wide text-white">Selected squad</span>
+            <span class="w-fit bg-[var(--color-track-blue)] px-3 py-1.5 font-body text-xs font-semibold uppercase tracking-wide text-white">{fixture.status === 'self-entry' ? 'Self-entry' : 'Selected squad'}</span>
           </article>
         ))}
       </div>

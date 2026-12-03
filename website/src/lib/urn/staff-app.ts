@@ -499,10 +499,13 @@ function renderDetail({ application: a, notes, history }: { application: any; no
     notes.length ? h('ul', { class: 'space-y-3' }, notes.map((n) => h('li', { class: 'border-l-2 border-[var(--color-grey-300)] pl-3' }, h('p', { class: `${C.body} whitespace-pre-wrap text-[var(--color-grey-900)]` }, n.body), h('p', { class: C.muted }, `${n.author} · ${when(n.at)}`)))) : h('p', { class: C.muted }, 'No notes yet.'),
     !minimised ? h('form', { class: 'space-y-2', onsubmit: async (e: Event) => { e.preventDefault(); const body = noteInput.value.trim(); if (body.length < 2) return; const r = await guarded(() => auth.call('urn_add_note', { id: a.id, body }), 'Note added.'); if (r !== undefined) viewDetail(a.id); } },
       h('label', { for: 'note-body', class: 'sr-only' }, 'Add a note'), noteInput, h('button', { type: 'submit', class: C.btn2 }, 'Add note'), h('p', { class: C.muted }, 'Notes are deleted with the supporting details 90 days after completion.')) : null);
+  // The submit function writes the first row itself (no from_status, no staff actor): fold it into the "Received" line.
+  const initial = history.find((x) => !x.from_status && !x.actor);
   const historyCard = h('section', { class: C.card, 'aria-labelledby': 'history-title' },
     h('h2', { id: 'history-title', class: C.h2 }, 'History'),
-    h('ol', { class: 'mt-3 space-y-2' }, h('li', { class: C.body }, `Received ${when(a.created_at)}`),
-      history.map((x) => h('li', { class: C.body }, `${STATUS[x.from_status] ?? x.from_status ?? '—'} → `, h('strong', { class: 'text-[var(--color-grey-900)]' }, STATUS[x.to_status] ?? x.to_status), ` · ${x.actor} · ${when(x.at)}`, x.note ? h('span', { class: 'block text-[var(--color-grey-500)]' }, x.note) : null))));
+    h('ol', { class: 'mt-3 space-y-2' },
+      h('li', { class: C.body }, 'Received', initial ? [' · ', h('strong', { class: 'text-[var(--color-grey-900)]' }, STATUS[initial.to_status] ?? initial.to_status)] : null, ` · ${when(a.created_at)}`),
+      history.filter((x) => x !== initial).map((x) => h('li', { class: C.body }, `${STATUS[x.from_status] ?? x.from_status ?? '—'} → `, h('strong', { class: 'text-[var(--color-grey-900)]' }, STATUS[x.to_status] ?? x.to_status), ` · ${x.actor ?? 'Applicant'} · ${when(x.at)}`, x.note ? h('span', { class: 'block text-[var(--color-grey-500)]' }, x.note) : null))));
 
   setView(h('div', { class: 'space-y-5' },
     h('a', { href: '#/', class: `${C.link} font-body text-sm` }, '← Applications'),
