@@ -17,7 +17,7 @@ import { latestAnnualReport, latestReportedDemographics, latestReportedYoungPeop
 
 const seo = {
   title: 'Our Impact — Track Academy',
-  description: 'Track Academy supported 519 young people in the past year. See who we reached and how our work helps young people in Brent.',
+  description: `Track Academy supported ${latestReportedYoungPeople} young people in the past year. See who we reached and how our work helps young people in Brent.`,
 };
 
 ---
@@ -36,7 +36,7 @@ const seo = {
       <a href={latestAnnualReport.href} class="mx-auto mt-7 inline-flex items-center gap-2 border-b-2 border-[var(--color-track-gold)] pb-1 font-body text-sm font-semibold text-white transition-all duration-150 hover:gap-4 hover:text-[var(--color-track-gold)]">
         Download our {latestAnnualReport.year} Annual Report <span aria-hidden="true">→</span>
       </a>
-      <p class="mt-2 font-body text-xs text-white/50">PDF · approximately 4MB</p>
+      <p class="mt-2 font-body text-xs text-white/50">PDF · approximately {latestAnnualReport.sizeLabel}</p>
     </div>
     <!-- Scroll indicator -->
     <div class="absolute bottom-12 left-1/2 -translate-x-1/2 font-body text-xs uppercase tracking-[0.1em] text-white/30">
@@ -127,7 +127,7 @@ const seo = {
         Download our {latestAnnualReport.year} Annual Report
         <span aria-hidden="true">→</span>
       </a>
-      <p class="mt-3 font-body text-xs text-[var(--color-grey-500)]">PDF · approximately 4MB</p>
+      <p class="mt-3 font-body text-xs text-[var(--color-grey-500)]">PDF · approximately {latestAnnualReport.sizeLabel}</p>
     </div>
   </section>
 

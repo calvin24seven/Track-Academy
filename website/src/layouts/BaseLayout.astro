@@ -84,7 +84,10 @@ const organizationSchema = {
     (function () {
       var h = location.hash;
       if (/[#&](access_token|error_code)=/.test(h) && /type=(magiclink|invite|signup)|error_code=/.test(h)) {
-        location.replace('/protect-brent-athletics/dashboard/' + h);
+        // A staff (URN) link requested in the last hour goes to the staff area; anything else to the campaign dashboard.
+        var staff = false;
+        try { var t = Number(localStorage.getItem('ta_staff_signin_pending')); staff = t > 0 && Date.now() - t < 3600000; } catch (e) {}
+        location.replace((staff ? '/staff/urn/' : '/protect-brent-athletics/dashboard/') + h);
       }
     })();
   </script>

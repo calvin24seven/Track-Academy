@@ -1,94 +1,31 @@
 ---
-import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SimpleHero from '../components/sections/SimpleHero.astro';
 import CTABanner from '../components/sections/CTABanner.astro';
 import CoachCloseup from '../assets/stories/coach-closeup.jpg';
 
-import Matthew from '../assets/team/people/team/matthew-profile.jpg';
-import Erick from '../assets/team/people/team/erick-sanchez.jpg';
-import Yvonne from '../assets/team/people/team/yvonne-simpson.jpg';
-import Claire from '../assets/team/people/team/claire-owen.jpg';
-import Allwin from '../assets/team/people/coaches/allwin.jpg';
-import Dominique from '../assets/team/people/coaches/dominique.jpg';
-import Jamie from '../assets/team/people/coaches/jamie-bath.jpg';
-import Jimmy from '../assets/team/people/coaches/jimmy-thoronka.jpg';
-import Jovana from '../assets/team/people/coaches/jovana.jpg';
-import Josh from '../assets/team/people/coaches/josh-kelly.jpg';
-import Lumar from '../assets/team/people/coaches/lumar-sylvester.jpg';
-import Mia from '../assets/team/people/coaches/mia.jpg';
-import Nilrem from '../assets/team/people/coaches/nilrem.jpg';
-import Remy from '../assets/team/people/coaches/remy.jpg';
-import Ryan from '../assets/team/people/coaches/ryan.jpg';
-import Sam from '../assets/team/people/coaches/sam-nash.jpg';
-import Jobe from '../assets/team/people/mentors/jobe-march.jpg';
-import Babatunde from '../assets/team/people/tutors/babatunde.jpg';
-import Alecia from '../assets/team/people/trustees/alecia-blackford.jpg';
-import Frederik from '../assets/team/people/trustees/frederik-reynaert.jpg';
-import Marion from '../assets/team/people/trustees/marion-delille.jpg';
-import Michael from '../assets/team/people/trustees/michael-adams.jpg';
-import Patrik from '../assets/team/people/trustees/patrik-ewe.jpg';
-import Steve from '../assets/team/people/trustees/steve-mckoy.jpg';
-import TaylaTrustee from '../assets/team/people/trustees/tayla-brade.jpg';
+import { croppedSrcSet, getTeamMembers, urlFor, type TeamCategory } from '../lib/sanity';
 
 const seo = {
   title: 'Meet the Team — Track Academy',
   description: 'Meet the staff, coaches, mentors, tutors and trustees behind Track Academy.',
 };
 
-const groups = [
-  {
-    label: 'Team',
-    heading: 'The people behind Track Academy',
-    introduction: 'The people who lead, organise and deliver our work with young people.',
-    members: [
-      { name: 'Matthew Adum-Yeboah', role: 'Head of Sport', image: Matthew },
-      { name: 'Yvonne Simpson', role: 'Head of Operations and Youth', image: Yvonne },
-      { name: 'Erick Sanchez', role: 'Education and Mentoring Co-ordinator', image: Erick },
-      { name: 'Claire Owen', image: Claire },
-    ],
-  },
-  {
-    label: 'Coaches',
-    heading: 'On the track every session',
-    introduction: 'Our coaches create the consistent, encouraging space that helps young people grow through athletics.',
-    members: [
-      { name: 'Allwin', image: Allwin },
-      { name: 'Dominique', image: Dominique }, { name: 'Jamie Bath', image: Jamie },
-      { name: 'Jimmy Thoronka', image: Jimmy }, { name: 'Jovana', image: Jovana },
-      { name: 'Josh Kelly', image: Josh }, { name: 'Lumar Sylvester', image: Lumar },
-      { name: 'Mia', image: Mia }, { name: 'Nilrem', image: Nilrem },
-      { name: 'Remy', image: Remy }, { name: 'Ryan', image: Ryan },
-      { name: 'Sam Nash', image: Sam },
-    ],
-  },
-  {
-    label: 'Mentors',
-    heading: 'One-to-one guidance',
-    introduction: 'Our mentors help young people reflect, plan and keep moving forward beyond each session.',
-    members: [
-      { name: 'Jobe March', image: Jobe },
-    ],
-  },
-  {
-    label: 'Tutors',
-    heading: 'Academic support',
-    introduction: 'Our tutors support young people to build confidence and progress in education.',
-    members: [{ name: 'Babatunde', image: Babatunde }],
-  },
-  {
-    label: 'Trustees',
-    heading: 'Our Board',
-    introduction: 'Our trustees provide oversight, challenge and support for Track Academy’s long-term work.',
-    members: [
-      { name: 'Alecia Blackford', image: Alecia },
-      { name: 'Frederik Reynaert', role: 'Chair', image: Frederik },
-      { name: 'Marion Delille', image: Marion }, { name: 'Michael Adams', image: Michael },
-      { name: 'Patrik Ewe', image: Patrik }, { name: 'Steve McKoy', image: Steve },
-      { name: 'Tayla Brade', image: TaylaTrustee },
-    ],
-  },
+// Section headings stay in code; the people in each section come from Sanity (Studio → Team).
+const sections: { category: TeamCategory; label: string; heading: string; introduction: string }[] = [
+  { category: 'team', label: 'Team', heading: 'The people behind Track Academy', introduction: 'The people who lead, organise and deliver our work with young people.' },
+  { category: 'coach', label: 'Coaches', heading: 'On the track every session', introduction: 'Our coaches create the consistent, encouraging space that helps young people grow through athletics.' },
+  { category: 'mentor', label: 'Mentors', heading: 'One-to-one guidance', introduction: 'Our mentors help young people reflect, plan and keep moving forward beyond each session.' },
+  { category: 'tutor', label: 'Tutors', heading: 'Academic support', introduction: 'Our tutors support young people to build confidence and progress in education.' },
+  { category: 'trustee', label: 'Trustees', heading: 'Our Board', introduction: 'Our trustees provide oversight, challenge and support for Track Academy’s long-term work.' },
 ];
+
+const teamMembers = await getTeamMembers();
+
+// Sections with nobody in them are left out rather than shown empty.
+const groups = sections
+  .map((section) => ({ ...section, members: teamMembers.filter((member) => member.category === section.category) }))
+  .filter((group) => group.members.length > 0);
 ---
 
 <BaseLayout {...seo}>
@@ -110,7 +47,7 @@ const groups = [
           {group.members.map((member) => (
             <article class="group">
               <div class="aspect-[4/5] overflow-hidden bg-[var(--color-track-blue)]">
-                <Image src={member.image} alt={`Portrait of ${member.name}`} width={720} height={900} fit="cover" position="center" loading="lazy" sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 260px" class="h-full w-full object-cover transition duration-500 motion-safe:group-hover:scale-[1.025]" />
+                <img src={urlFor(member.photo).width(720).height(900).fit('crop').url()} srcset={croppedSrcSet(member.photo, [360, 540, 720, 1080], 900 / 720)} sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 260px" alt={`Portrait of ${member.name}`} width="720" height="900" loading="lazy" decoding="async" class="h-full w-full object-cover transition duration-500 motion-safe:group-hover:scale-[1.025]" />
               </div>
               <div class="border-b border-[var(--color-grey-300)] py-3">
                 <h3 class="font-heading text-lg font-500 leading-[1.05] tracking-[-0.015em] text-[var(--color-track-blue)] sm:text-xl">{member.name}</h3>

@@ -4,7 +4,7 @@ import SimpleHero from '../components/sections/SimpleHero.astro';
 import CTABanner from '../components/sections/CTABanner.astro';
 import Button from '../components/ui/Button.astro';
 import StudentsRacing from '../assets/hero/students-racing.webp';
-import { calendarLastReviewed, calendarLinks, trackEvents } from '../data/programme-calendar';
+import { sanityCalendarLastUpdated, calendarLinks, trackEvents } from '../data/programme-calendar';
 
 const seo = {
   title: 'Events at Track Academy',
@@ -31,7 +31,7 @@ const audiences = [
     <div class="mx-auto max-w-[var(--container-content)] px-6 lg:px-8">
       <div class="mb-9 flex flex-col gap-4 border-b border-[var(--color-grey-300)] pb-7 sm:flex-row sm:items-end sm:justify-between">
         <div><p class="mb-3 font-body text-sm font-semibold uppercase tracking-[-0.05em] text-[var(--color-track-orange)]">What is on</p><h2 id="event-calendar-heading" class="font-heading text-[clamp(1.75rem,4vw,3rem)] font-500 leading-[1.03] tracking-[-0.02em] text-[var(--color-track-blue)]">Upcoming events</h2></div>
-        <p class="font-body text-sm text-[var(--color-grey-500)]">Last reviewed: {new Date(`${calendarLastReviewed}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+        <p class="font-body text-sm text-[var(--color-grey-500)]">Last reviewed: {new Date(`${sanityCalendarLastUpdated}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
       </div>
       <div id="event-list" class="grid gap-5 md:grid-cols-2">
         {trackEvents.map((event) => (
